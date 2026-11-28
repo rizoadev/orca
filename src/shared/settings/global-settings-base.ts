@@ -36,6 +36,7 @@ import type { UiLanguageSettings } from '../i18n/ui-language-settings'
 import type { ChatDeleteSettings } from '../agent-session/chat-deletion/orca-chat-delete'
 import type { CloudflareRelaySettings } from '../cloudflare-relay-settings'
 import type { TursoSettings } from '../turso/turso-settings'
+import type { StatusBarMemorySettings } from '../diagnostics/status-bar-memory-settings'
 
 type DesktopWindowSettings = {
   /** Windows-only: close (X) hides to tray instead of quitting; the tray icon is always present regardless. */
@@ -85,4 +86,5 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   UiLanguageSettings &
   ChatDeleteSettings &
   CloudflareRelaySettings &
-  TursoSettings
+  TursoSettings &
+  StatusBarMemorySettings
