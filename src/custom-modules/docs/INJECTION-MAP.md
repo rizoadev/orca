@@ -3,10 +3,9 @@
 Dokumen ini mencatat **tepat di mana dan apa** yang di-inject ke file upstream.
 Update dokumen ini setiap kali ada injection baru / setelah upstream pull.
 
-**Last verified:** setelah merge `upstream/main` @ 2026-12-12 (6,484 commit sejak fork;
-merge-base kini = tip upstream `386d36cb411`; fork di-depan 46 commit).
-`pnpm tc:web` / `tc:node` / `tc:cli` = 0 error. Build electron-vite sukses.
-Ratchet max-lines OK. Lint file tersentuh OK. Test custom modules (13) hijau.
+**Last verified:** setelah merge `upstream/main` @ 2026-11-28 (+328 commit; `pnpm tc` = 0 error;
+dev boot bersih tanpa `UNRESOLVED_IMPORT`; ratchet max-lines OK).
+Cek cepat setiap kali habis merge: `./src/custom-modules/verify-injections.sh` (exit 0 = semua utuh).
 
 Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan edit upstream.
 
@@ -123,6 +122,28 @@ Panel & activity item juga dikomentari di `custom-panel-content.tsx`, `custom-ac
 
 ---
 
+## Merge 2026-11-28 — apa yang berubah (terbaru)
+
+Upstream +328 commit (perf 158, fix 120, feat 21 — mayoritas mobile + Windows ARM64 packaging).
+**1 konflik merge:** `src/shared/settings/global-settings-base.ts` — keep semuanya:
+`CloudflareRelaySettings & TursoSettings` (kita) + `FloatingWorkspaceRolloutSettings` (upstream).
+
+Hanya 9 dari 26 touch point tersentuh upstream, semuanya aditif:
+
+| File                                                                       | Dampak                                                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `global-settings-base.ts`                                                  | konflik di atas — resolusi keep both                                                                    |
+| `settings/mobile/MobilePane.tsx`                                           | upstream pecah `invalidatePairing` → `clearQrOffer()`; `<CloudflareRelaySection />` aman                |
+| `settings/runtime-environments/pairing/runtime-share-computer-section.tsx` | `<CloudflareRuntimeHint />` tetap ter-inject (file `runtime-share-computer-button.tsx` masih tidak ada) |
+| `register-core-handlers.ts`                                                | + `installFloatingWorkspaceKeybindingSync`; `registerTursoSnippetHandlers()` utuh                       |
+| `main/ipc/speech.ts`                                                       | + `getSupportedSpeechModels`; import voice tetap dikomentari                                            |
+| `preload/api-types.ts` / `preload/index.ts`                                | + `antigravityAccounts`; `turso` / `tursoApi` utuh                                                      |
+| `StatusBarSurface.tsx`, `assets/main.css`                                  | tambahan kecil upstream, marker kita utuh                                                               |
+| `settings/default-global-settings.ts`                                      | upstream: `floatingTerminalEnabled: false`, `antigravityManagedAgyEnabled` dihapus; default turso utuh  |
+
+`MobilePane.tsx` kini 435 baris raw (batas ratchet 400 _effective_, `oxlint` masih lolos) —
+sisa ruang mepet, split kalau nambah UI cloudflare di situ.
+
 ## Merge 2026-12-12 — apa yang berubah
 
 **5 konflik merge, resolusinya:**
@@ -193,6 +214,9 @@ Panel & activity item juga dikomentari di `custom-panel-content.tsx`, `custom-ac
 ---
 
 ## Checklist Verifikasi Setelah Upstream Merge
+
+Jalan cepat: `./src/custom-modules/verify-injections.sh` (exit 0 = semua touch point utuh).
+Script ini mencakup seluruh tabel di bawah; sisanya typecheck + lint.
 
 Semua harus output non-zero / `exists`. Ada `0` / `MISSING` → re-inject manual
 (atau `./src/custom-modules/inject-custom-modules.sh` untuk #1–12).
