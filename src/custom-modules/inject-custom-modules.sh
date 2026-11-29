@@ -255,6 +255,21 @@ fi
 # fi
 
 # ─────────────────────────────────────────────────────────────
+# ── 12. localization — catalog source roots
+# ─────────────────────────────────────────────────────────────
+# Without this root the fork's own keys never reach en.json and the catalog gates fail.
+SURFACES="$ROOT/config/scripts/localization/catalog-validation/localization-surfaces.mjs"
+if [ ! -f "$SURFACES" ]; then
+  echo "✗ localization-surfaces.mjs not found"
+  FAIL=1
+elif grep -qF "path.join('src', 'custom-modules')" "$SURFACES"; then
+  echo "✓ localization-surfaces.mjs — already injected"
+else
+  sed -i "s|^      path.join('src', 'main'),$|      path.join('src', 'main'),\n      // Fork-local modules the desktop draws; without this root their keys never reach the catalog.\n      path.join('src', 'custom-modules'),|" "$SURFACES"
+  echo "✓ localization-surfaces.mjs — injected"
+fi
+
+# ─────────────────────────────────────────────────────────────
 # ── Summary
 # ─────────────────────────────────────────────────────────────
 echo ""
@@ -273,6 +288,7 @@ if [ $FAIL -eq 0 ]; then
   echo "  9. src/renderer/src/components/right-sidebar/right-sidebar-panel-content.tsx    — sidebar panel router"
   echo " 10. src/preload/index.ts                                           — voice preload bridge"
   echo " 11. src/main/ipc/speech.ts                                         — voice IPC handlers"
+  echo " 12. config/scripts/localization/catalog-validation/localization-surfaces.mjs — custom-modules catalog root"
 else
   echo "⚠️  Some injections failed — check messages above and apply manually."
   echo "     See src/custom-modules/docs/ for exact lines."

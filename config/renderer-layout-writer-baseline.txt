@@ -58,6 +58,7 @@
 1 src/renderer/src/store/slices/editor/file-ids/open-file-path-rekey.ts
 2 src/renderer/src/store/slices/editor/file-ids/rekey-open-files-action.ts
 1 src/renderer/src/store/slices/editor/git/git-status-actions.ts
+5 src/renderer/src/store/slices/editor/git/issue-details-actions.ts # fork: issue-details tab seeds openFiles and the per-worktree focus, same shape as check-run-details-actions.ts
 3 src/renderer/src/store/slices/editor/git/open-combined-diff.ts
 1 src/renderer/src/store/slices/editor/git/open-conflict-file.ts
 6 src/renderer/src/store/slices/editor/git/open-conflict-review.ts

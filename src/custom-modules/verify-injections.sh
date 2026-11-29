@@ -87,6 +87,17 @@ echo "── voice (disabled — must stay commented out)"
 require_file src/shared/voice-call-types.ts
 grep_marker src/main/ipc/speech.ts voice
 
+echo "── localization"
+grep_marker config/scripts/localization/catalog-validation/localization-surfaces.mjs "path.join('src', 'custom-modules')"
+
+# A key reused with different fallback text fails --fix, so the sync cannot run.
+if grep -qF '"CloudflareRelaySection"' src/renderer/src/i18n/locales/en.json; then
+  printf '✓ %-41s %s\n' 'custom-modules keys in en.json' 'src/renderer/src/i18n/locales/en.json'
+else
+  printf '✗ no %-38s %s\n' 'custom-modules keys' 'src/renderer/src/i18n/locales/en.json'
+  FAIL=1
+fi
+
 echo
 if [ "$FAIL" -ne 0 ]; then
   echo "✗ some injections are missing — run ./src/custom-modules/inject-custom-modules.sh"

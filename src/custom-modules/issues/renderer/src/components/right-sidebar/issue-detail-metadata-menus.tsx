@@ -212,7 +212,7 @@ export function StatusMenu({
               >
                 <Ban className="size-3.5 text-muted-foreground" />
                 {translate(
-                  'auto.components.right.sidebar.issuesPanel.closeIssueShort',
+                  'auto.components.right.sidebar.issuesPanel.closeIssueMenuAction',
                   'Close issue'
                 )}
               </button>

@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { IntegrationCardDetails, IntegrationCardShell } from './presentation/integration-card-shell'
 import { useAppStore } from '@/store'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 export function TursoIntegrationCard(): React.JSX.Element {
+  const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
   const tursoDatabaseUrl = settings?.tursoDatabaseUrl ?? ''
   const tursoAuthToken = settings?.tursoAuthToken ?? ''
@@ -23,7 +24,7 @@ export function TursoIntegrationCard(): React.JSX.Element {
       description={
         configured
           ? tursoDatabaseUrl
-          : translate(
+          : t(
               'auto.components.settings.turso.integration.card.description',
               'Store synced snippets in your Turso (libSQL) database.'
             )
@@ -31,15 +32,15 @@ export function TursoIntegrationCard(): React.JSX.Element {
       statusTone={configured ? 'connected' : 'neutral'}
       statusLabel={
         configured
-          ? translate('auto.components.settings.turso.integration.card.connected', 'Connected')
-          : translate('auto.components.settings.turso.integration.card.notConfigured', 'Not set up')
+          ? t('auto.components.settings.turso.integration.card.connected', 'Connected')
+          : t('auto.components.settings.turso.integration.card.notConfigured', 'Not set up')
       }
     >
       <IntegrationCardDetails>
         <div className="grid gap-2">
           <label className="grid gap-1">
             <span className="text-xs font-medium text-foreground">
-              {translate('auto.components.settings.turso.integration.card.dbUrl', 'Database URL')}
+              {t('auto.components.settings.turso.integration.card.dbUrl', 'Database URL')}
             </span>
             <Input
               value={tursoDatabaseUrl}
@@ -52,7 +53,7 @@ export function TursoIntegrationCard(): React.JSX.Element {
           </label>
           <label className="grid gap-1">
             <span className="text-xs font-medium text-foreground">
-              {translate('auto.components.settings.turso.integration.card.authToken', 'Auth token')}
+              {t('auto.components.settings.turso.integration.card.authToken', 'Auth token')}
             </span>
             <div className="relative">
               <Input
@@ -70,14 +71,8 @@ export function TursoIntegrationCard(): React.JSX.Element {
                 onClick={() => setShowToken((v) => !v)}
                 aria-label={
                   showToken
-                    ? translate(
-                        'auto.components.settings.turso.integration.card.hideToken',
-                        'Hide token'
-                      )
-                    : translate(
-                        'auto.components.settings.turso.integration.card.showToken',
-                        'Show token'
-                      )
+                    ? t('auto.components.settings.turso.integration.card.hideToken', 'Hide token')
+                    : t('auto.components.settings.turso.integration.card.showToken', 'Show token')
                 }
               >
                 {showToken ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
@@ -94,7 +89,7 @@ export function TursoIntegrationCard(): React.JSX.Element {
             }
           >
             <ExternalLink className="mr-1.5 size-3.5" />
-            {translate('auto.components.settings.turso.integration.card.learnMore', 'Learn more')}
+            {t('auto.components.settings.turso.integration.card.learnMore', 'Learn more')}
           </Button>
         </div>
       </IntegrationCardDetails>

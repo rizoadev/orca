@@ -452,5 +452,45 @@
   {
     "filePath": "src/shared/bots/bot-item-ask-advice.ts",
     "reason": "Agent mail for item asks."
+  },
+  {
+    "filePath": "src/renderer/src/components/integrations/turso-integration-card.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "libsql://your-db.turso.io",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Technical placeholder showing the URL shape, not prose."
+  },
+  {
+    "filePath": "src/renderer/src/components/integrations/turso-integration-card.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "eyJ…",
+    "dynamic": false,
+    "count": 1,
+    "reason": "JWT prefix sample in a technical placeholder, not prose."
+  },
+  {
+    "filePath": "src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerBackgroundMenu.tsx",
+    "kind": "object-property:description",
+    "text": "Sync from Orca File Explorer",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Snippet description sent to the GitLab API, not desktop UI chrome."
+  },
+  {
+    "filePath": "src/renderer/src/components/status-bar/StatusBarSurface.tsx",
+    "kind": "jsx-attribute:title",
+    "text": "Running in dev mode",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Dev-build badge; the dev build ships English only."
+  },
+  {
+    "filePath": "src/renderer/src/components/status-bar/StatusBarSurface.tsx",
+    "kind": "jsx-text",
+    "text": "dev",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Dev-build badge label; the dev build ships English only."
   }
 ]

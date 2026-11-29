@@ -74,12 +74,14 @@ export function FileExplorerBackgroundMenu({
         repoOwnerExecutionHostId: getRepoExecutionHostId(activeRepo)
       }).createProjectSnippet({ repoPath: activeRepo.path, repoId: activeRepo.id, ...input })
       if (snippetResult.ok) {
-        toast.success('Synced to GitLab snippet')
+        toast.success(t('custom.syncedToGitLabSnippet', 'Synced to GitLab snippet'))
       } else {
-        toast.error(snippetResult.error || 'Failed to sync snippet')
+        toast.error(snippetResult.error || t('custom.snippetSyncFailed', 'Failed to sync snippet'))
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to sync snippet')
+      toast.error(
+        err instanceof Error ? err.message : t('custom.snippetSyncFailed', 'Failed to sync snippet')
+      )
     }
   }
 
@@ -107,12 +109,14 @@ export function FileExplorerBackgroundMenu({
         content
       })
       if (snippetResult.ok) {
-        toast.success('Synced to Turso snippet')
+        toast.success(t('custom.syncedToTursoSnippet', 'Synced to Turso snippet'))
       } else {
-        toast.error(snippetResult.error || 'Failed to sync snippet')
+        toast.error(snippetResult.error || t('custom.snippetSyncFailed', 'Failed to sync snippet'))
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to sync snippet')
+      toast.error(
+        err instanceof Error ? err.message : t('custom.snippetSyncFailed', 'Failed to sync snippet')
+      )
     }
   }
 

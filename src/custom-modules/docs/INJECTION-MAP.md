@@ -53,8 +53,20 @@ Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan 
 | 32  | `src/renderer/src/components/settings/integrations/IntegrationsPane.tsx`                              | turso            | import + `<TursoIntegrationCard />`                                                                 |
 | 33  | `src/shared/voice-call-types.ts` (C)                                                                  | voice (DISABLED) | file baru (kontrak tipe) — masih ada                                                                |
 | 34  | `src/main/ipc/speech.ts`                                                                              | voice (DISABLED) | import + call dikomentari                                                                           |
+| 35  | `config/scripts/localization/catalog-validation/localization-surfaces.mjs`                            | i18n             | root `src/custom-modules` di `sourceRoots` desktop (tanpa ini key custom tak masuk `en.json`)       |
 
 ---
+
+### i18n — key custom modules
+
+**35. `config/scripts/localization/catalog-validation/localization-surfaces.mjs`** — `path.join('src', 'custom-modules')`
+ditambah ke `sourceRoots` desktop. Tanpa root ini, `sync:localization-catalog` tidak pernah menulis key custom
+ke `en.json` dan tiga gate localization (catalog/extraction/coverage) merah permanen.
+
+Aturan copy custom: pakai `t()` / `const t = useTranslate()` di render path (ratchet `render-path-translate`),
+fallback string **harus identik** untuk key yang sama (key dipakai dua teks berbeda = `--fix` menolak jalan),
+dan teks teknis (placeholder URL, prefix token, badge dev) didaftarkan sebagai reviewed exclusion di
+`config/localization-coverage-allowlist.json`.
 
 ## Detail Per File
 
@@ -121,6 +133,19 @@ Panel & activity item juga dikomentari di `custom-panel-content.tsx`, `custom-ac
 `custom-right-sidebar-tabs.ts`. **Jangan re-enable** kecuali diminta.
 
 ---
+
+## Gate yang dulu merah (diperbaiki 2026-11-28)
+
+Sebelum merge ini `pnpm check:changed` merah di 6 gate, semuanya milik kode custom (pre-existing,
+bukan efek merge — dibuktikan dengan menjalankan gate yang sama di commit sebelum merge):
+
+| Gate                                   | Penyebab                                                                                                    | Perbaikan                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `localization catalogs` / `extraction` | key custom tak pernah masuk `en.json` karena `src/custom-modules` bukan source root                         | tambah root (#35) + `sync:localization-catalog` (155 key)                                |
+| `localization coverage`                | raw string di file custom/injection                                                                         | 13 string di-localize via `t()`, 5 teks teknis di-allowlist                              |
+| `render-path-translate-ratchet`        | `turso-integration-card.tsx` pakai `translate()` modul                                                      | `pnpm i18n:reactive-translate` → `const t = useTranslate()`                              |
+| `focus-read-ratchet`                   | `file-explorer-row-context-menu.tsx` (+1, `openHttpLink`) dan `repo-runtime-owner.ts` (3 vs 2, helper fork) | baseline entry + komentar                                                                |
+| `layout-writer-ratchets`               | `issue-details-actions.ts` (5 write)                                                                        | baseline entry + komentar (pola sama dengan `check-run-details-actions.ts` upstream = 9) |
 
 ## Merge 2026-11-28 — apa yang berubah (terbaru)
 

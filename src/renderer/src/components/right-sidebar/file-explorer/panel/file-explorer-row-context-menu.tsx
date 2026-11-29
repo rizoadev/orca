@@ -166,16 +166,19 @@ export function FileExplorerRowContextMenu({
     const relativePath = node.relativePath || node.name
     const title = snippetTitle(branch, relativePath)
     const fileName = encodeSnippetFileName(relativePath)
-    const toastId = toast.loading('Syncing to GitLab Snippet…', {
-      description: relativePath
-    })
+    const toastId = toast.loading(
+      t('custom.syncingToGitLabSnippet', 'Syncing to GitLab Snippet…'),
+      {
+        description: relativePath
+      }
+    )
     try {
       const fileResult = await window.api.fs.readFile({
         filePath: node.path,
         connectionId: activeRepo.connectionId ?? undefined
       })
       if (fileResult.isBinary) {
-        toast.error('Cannot sync binary file to snippet', {
+        toast.error(t('custom.cannotSyncBinaryToSnippet', 'Cannot sync binary file to snippet'), {
           id: toastId,
           description: relativePath
         })
@@ -190,27 +193,30 @@ export function FileExplorerRowContextMenu({
         visibility: 'private'
       })
       if (snippetResult.ok) {
-        toast.success('Synced to GitLab Snippet', {
+        toast.success(t('custom.syncedToGitLabSnippet', 'Synced to GitLab snippet'), {
           id: toastId,
           description: `${relativePath} · ${snippetResult.snippet.visibility}`,
           action: snippetResult.snippet.webUrl
             ? {
-                label: 'Open',
+                label: t('custom.openLink', 'Open'),
                 onClick: () => void openHttpLink(snippetResult.snippet.webUrl)
               }
             : undefined
         })
       } else {
-        toast.error('Failed to sync snippet', {
+        toast.error(t('custom.snippetSyncFailed', 'Failed to sync snippet'), {
           id: toastId,
           description: snippetResult.error
         })
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      toast.error('Failed to sync snippet', { id: toastId, description: msg })
+      toast.error(t('custom.snippetSyncFailed', 'Failed to sync snippet'), {
+        id: toastId,
+        description: msg
+      })
     }
-  }, [activeWorktree, activeRepo, node.path, node.relativePath, node.name])
+  }, [activeWorktree, activeRepo, node.path, node.relativePath, node.name, t])
 
   const isTursoConfigured = useIsTursoConfigured()
 

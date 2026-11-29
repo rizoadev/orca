@@ -10,6 +10,8 @@ export const LOCALIZATION_SURFACES = {
     sourceRoots: [
       path.join('src', 'renderer', 'src'),
       path.join('src', 'main'),
+      // Fork-local modules the desktop draws; without this root their keys never reach the catalog.
+      path.join('src', 'custom-modules'),
       // Shared copy the desktop draws (the phone draws it too).
       path.join('src', 'shared', 'bots', 'bot-item-note-lines.ts'),
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
