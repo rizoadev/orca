@@ -8,6 +8,7 @@
 import { ipcMain } from 'electron'
 import { mainProcessState as state } from '../../../main/startup/main-process-state'
 import { getCanonicalUserDataPath } from '../../../main/persistence/loading-store/user-data-path'
+import { getWebSocketPort } from '../../../main/runtime/rpc/server/pairing/network/windows-mobile-firewall'
 import { CloudflareRelayService } from './runtime/cloudflare-relay/cloudflare-relay'
 import type { CloudflareRelayStatusPayload } from '../../../shared/cloudflare-relay-status'
 
@@ -19,10 +20,9 @@ function createRelay(): CloudflareRelayService {
   return new CloudflareRelayService({
     store: state.store!,
     userDataPath: getCanonicalUserDataPath(),
-    getWsPort: () => {
-      // This upstream revision no longer exposes runtimeRpc on mainProcessState; live WS port is best-effort, degrade to unknown.
-      return null
-    }
+    // Why: the bound port is whatever the runtime actually published, not the
+    // configured default — tunnels must ingress to the live listener.
+    getWsPort: () => getWebSocketPort(state.core.runtimeRpc?.getWebSocketEndpoint() ?? null)
   })
 }
 
@@ -107,12 +107,13 @@ export function registerCloudflareRelayHandlers(): void {
     relay = createRelay()
     // WS port discovery: poll until the runtime WebSocket is bound.
     const tryStart = (): void => {
-      const port = relay?.getWsPortValue() ?? null
+      const port = relay?.probeWsPort() ?? null
       if (port !== null) {
+        // Why: start() records the port itself, so the tunnel ingress matches the live listener.
         void relay?.start(port)
-      } else {
-        setTimeout(tryStart, 1_000)
+        return
       }
+      setTimeout(tryStart, 1_000)
     }
     tryStart()
   })

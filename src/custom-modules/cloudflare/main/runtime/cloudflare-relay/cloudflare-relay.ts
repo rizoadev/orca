@@ -4,9 +4,10 @@
 // own WS transport, and auto-advertises the endpoint in mobile pairing.
 // Requires a Cloudflare API token (Account-Tunnel:Edit, Zone-DNS:Edit) and a
 // `cloudflared` binary on PATH (or ORCA_CLOUDFLARED_PATH).
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { runProcessSync, spawnProcess } from '@orca/process-host'
 import type { Store } from '../../persistence'
 import { CloudflareRelayProvisioner } from './cloudflare-relay-provision'
 
@@ -34,6 +35,12 @@ type RelayState = {
   hostname?: string
 }
 
+// Why: systemd is a best-effort dependency (absent in containers and WSL without it);
+// a failed call must degrade to "not installed" rather than throw.
+function systemctl(args: readonly string[]) {
+  return runProcessSync({ program: 'systemctl', args: ['--user', ...args] })
+}
+
 export class CloudflareRelayService {
   private readonly store: Store
   private readonly stateDir: string
@@ -58,6 +65,11 @@ export class CloudflareRelayService {
 
   getWsPortValue(): number | null {
     return this.wsPort
+  }
+
+  // Why: the live port the tunnel must ingress to; null until the transport binds.
+  probeWsPort(): number | null {
+    return this.getWsPort()
   }
 
   // Why: runtime restart — tears down the tunnel and re-provisions so the
@@ -273,10 +285,7 @@ export class CloudflareRelayService {
         ].join('\n'),
         'utf8'
       )
-      const run = (args: string[]): boolean => {
-        const result = spawnSync('systemctl', ['--user', ...args], { stdio: 'ignore' })
-        return result.status === 0
-      }
+      const run = (args: string[]): boolean => systemctl(args).code === 0
       run(['daemon-reload'])
       run(['enable', unitName])
       return run(['restart', unitName])
@@ -288,12 +297,12 @@ export class CloudflareRelayService {
   private teardownSystemdService(): void {
     const unitName = 'orca-cloudflare-tunnel.service'
     try {
-      spawnSync('systemctl', ['--user', 'disable', '--now', unitName], { stdio: 'ignore' })
+      systemctl(['disable', '--now', unitName])
       const unitPath = join(process.env.HOME ?? '', '.config', 'systemd', 'user', unitName)
       if (existsSync(unitPath)) {
         unlinkSync(unitPath)
       }
-      spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'ignore' })
+      systemctl(['daemon-reload'])
     } catch {
       // best-effort teardown
     }
@@ -316,17 +325,19 @@ export class CloudflareRelayService {
     if (this.stopped || this.child) {
       return
     }
-    const child = spawn(binary, ['tunnel', '--config', configPath, 'run'], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env
+    const child = spawnProcess({
+      program: binary,
+      args: ['tunnel', '--config', configPath, 'run'],
+      env: process.env,
+      stdio: 'pipe'
     })
     this.child = child
     // Why: surface cloudflared's own diagnostics so a misconfigured tunnel
     // isn't a silent black hole.
-    child.stdout?.on('data', (chunk: Buffer) => {
+    child.stdout.on('data', (chunk: Buffer) => {
       process.stdout.write(`[cloudflare-relay] ${chunk.toString()}`)
     })
-    child.stderr?.on('data', (chunk: Buffer) => {
+    child.stderr.on('data', (chunk: Buffer) => {
       process.stderr.write(`[cloudflare-relay] ${chunk.toString()}`)
     })
     child.on('exit', () => {

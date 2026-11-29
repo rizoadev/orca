@@ -54,7 +54,13 @@ export function buildWaylandClipboard({
   }
   if (existsSync(output) && existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) {
     verifyOutput()
-    chmodSync(output, 0o755)
+    try {
+      chmodSync(output, 0o755)
+    } catch (error) {
+      if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+        throw error
+      }
+    }
     return output
   }
   mkdirSync(outputDir, { recursive: true })
@@ -89,7 +95,13 @@ export function buildWaylandClipboard({
     'build',
     arch
   ])
-  chmodSync(output, 0o755)
+  try {
+    chmodSync(output, 0o755)
+  } catch (error) {
+    if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+      throw error
+    }
+  }
   verifyOutput()
   writeFileSync(stamp, fingerprint)
   return output

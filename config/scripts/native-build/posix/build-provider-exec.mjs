@@ -142,7 +142,13 @@ export function buildProviderExec({
   const stamp = `${output}.sha256`
   if (existsSync(output) && existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) {
     verifyOutput(output, parsed, outputDir, toolchain)
-    chmodSync(output, 0o755)
+    try {
+      chmodSync(output, 0o755)
+    } catch (error) {
+      if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+        throw error
+      }
+    }
     return output
   }
   mkdirSync(outputDir, { recursive: true })
@@ -195,7 +201,13 @@ export function buildProviderExec({
       parsed.arch
     ])
   }
-  chmodSync(output, 0o755)
+  try {
+    chmodSync(output, 0o755)
+  } catch (error) {
+    if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+      throw error
+    }
+  }
   verifyOutput(output, parsed, outputDir, toolchain)
   writeFileSync(stamp, fingerprint)
   return output
