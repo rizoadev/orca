@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { GitHubWorkItem, GitLabWorkItem } from '../../../../../../shared/types'
-import { toGitHubIssueRows, toGitLabIssueRows } from './issues-panel-rows'
+import type { GitHubWorkItem, GitLabWorkItem, LinearIssue } from '../../../../../../shared/types'
+import { toGitHubIssueRows, toGitLabIssueRows, toLinearIssueRows } from './issues-panel-rows'
 
 describe('issues-panel-rows', () => {
   it('keeps only GitHub issues from mixed work-item lists', () => {
@@ -58,6 +58,47 @@ describe('issues-panel-rows', () => {
       provider: 'gitlab',
       number: 9,
       gitlabItem: { repoId: 'repo-42' }
+    })
+  })
+
+  it('filters out completed (Done) and canceled Linear issues', () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: fixtures only carry fields read by toLinearIssueRows.
+    const items = [
+      {
+        id: 'lin-1',
+        identifier: 'ENG-1',
+        title: 'Active Issue',
+        state: { id: 's1', name: 'In Progress', type: 'started' },
+        updatedAt: '2026-01-01T00:00:00Z',
+        url: 'https://linear.app/issue/ENG-1',
+        workspaceId: 'w1'
+      },
+      {
+        id: 'lin-2',
+        identifier: 'ENG-2',
+        title: 'Done Issue',
+        state: { id: 's2', name: 'Done', type: 'completed' },
+        updatedAt: '2026-01-01T00:00:00Z',
+        url: 'https://linear.app/issue/ENG-2',
+        workspaceId: 'w1'
+      },
+      {
+        id: 'lin-3',
+        identifier: 'ENG-3',
+        title: 'Canceled Issue',
+        state: { id: 's3', name: 'Canceled', type: 'canceled' },
+        updatedAt: '2026-01-01T00:00:00Z',
+        url: 'https://linear.app/issue/ENG-3',
+        workspaceId: 'w1'
+      }
+    ] as LinearIssue[]
+
+    const rows = toLinearIssueRows(items)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      label: 'ENG-1',
+      title: 'Active Issue',
+      provider: 'linear'
     })
   })
 })

@@ -225,18 +225,23 @@ function linearStateTone(state: LinearIssue['state']): string {
 }
 
 export function toLinearIssueRows(items: readonly LinearIssue[]): IssueRow[] {
-  return items.map((item) => ({
-    id: item.id,
-    number: null,
-    label: item.identifier,
-    title: item.title,
-    stateLabel: item.state?.name ?? '',
-    stateTone: linearStateTone(item.state),
-    updatedAt: item.updatedAt,
-    url: item.url,
-    provider: 'linear' as const,
-    linearItem: item
-  }))
+  return items
+    .filter((item) => {
+      const type = item.state?.type
+      return type !== 'completed' && type !== 'canceled'
+    })
+    .map((item) => ({
+      id: item.id,
+      number: null,
+      label: item.identifier,
+      title: item.title,
+      stateLabel: item.state?.name ?? '',
+      stateTone: linearStateTone(item.state),
+      updatedAt: item.updatedAt,
+      url: item.url,
+      provider: 'linear' as const,
+      linearItem: item
+    }))
 }
 
 /** Provider-agnostic issue body for AI prompts; missing on list payloads, present on detail. */
