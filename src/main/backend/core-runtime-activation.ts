@@ -264,26 +264,27 @@ export async function activateBackendRuntime(
 
   const bindHost = resolveOrcadBindHost(options.bind)
   bindOrcadStopTerminalAdmission(runtime.terminalUpdateAdmission)
-  const rpc = createOrcadRuntimeRpcServer(runtime, runtimeUserDataPath, options, bindHost)
+  const rpc = createOrcadRuntimeRpcServer(
+    runtime,
+    runtimeUserDataPath,
+    options,
+    bindHost,
+    managedAgentHooks.onRemoteRuntimeClientReady
+  )
   pairedEnvironments.bindRpc(rpc)
   runtime.setAgentSenderPeerKey(() => rpc.getE2EEPublicKey())
   // Stop RPC before cleanup can tear down writers and runtime state.
   registerCleanup(() => rpc.stop())
   await timed('rpc', () => rpc.start())
   worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
-  void Promise.all([
-    import('../workspaces/removal/worktree-trash'),
-    import('../workspaces/removal/worktree-removal-table')
-  ])
-    .then(
-      ([
-        { collectWorktreeTrashSweepRoots, sweepStaleWorktreeTrash },
-        { tryClaimWorktreeTrashPath }
-      ]) =>
-        sweepStaleWorktreeTrash(
-          collectWorktreeTrashSweepRoots(profileStore.getRepos(), profileStore.getSettings()),
-          { tryClaim: tryClaimWorktreeTrashPath, signal: worktreeRemovalLifetime.signal }
-        )
+  void import('../workspaces/removal/worktree-trash')
+    .then(async ({ collectWorktreeTrashSweepRoots, sweepStaleWorktreeTrash }) =>
+      sweepStaleWorktreeTrash(
+        await collectWorktreeTrashSweepRoots(profileStore.getRepos(), profileStore.getSettings(), {
+          signal: worktreeRemovalLifetime.signal
+        }),
+        { signal: worktreeRemovalLifetime.signal }
+      )
     )
     .catch((error) => {
       console.warn('[worktrees] Failed to sweep leftover worktree directories:', error)
