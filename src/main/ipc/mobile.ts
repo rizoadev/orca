@@ -4,7 +4,11 @@ import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import type { MobilePairingConnectionMode } from '../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { RuntimePairingReach } from '../../shared/remote-runtime/pairing/runtime-pairing-reach'
-import { isPairedMobileDevice, type DeviceEntry } from '../runtime/rpc/server/pairing/device-entry'
+import {
+  isPairedMobileDevice,
+  isSupersededMobileTokenRow,
+  type DeviceEntry
+} from '../runtime/rpc/server/pairing/device-entry'
 import {
   requestMobilePairingOffer,
   requestRuntimePairingOffer
@@ -165,14 +169,16 @@ export function registerMobileHandlers(
     }
     const all = registry.listDevices()
     return {
-      devices: all.filter(isPairedMobileDevice).map((d) => ({
-        deviceId: d.deviceId,
-        name: d.name,
-        pairedAt: d.pairedAt,
-        lastSeenAt: d.lastSeenAt,
-        usesLegacyEncryption: usesLegacyE2EE(d),
-        ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
-      }))
+      devices: all
+        .filter((d) => isPairedMobileDevice(d) && !isSupersededMobileTokenRow(d, all))
+        .map((d) => ({
+          deviceId: d.deviceId,
+          name: d.name,
+          pairedAt: d.pairedAt,
+          lastSeenAt: d.lastSeenAt,
+          usesLegacyEncryption: usesLegacyE2EE(d),
+          ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {})
+        }))
     }
   })
 
@@ -196,7 +202,15 @@ export function registerMobileHandlers(
     if (!registry) {
       return { revoked: false }
     }
-    return { revoked: await rpcServer.revokeMobileDevice(args.deviceId) }
+    const revoked = await rpcServer.revokeMobileDevice(args.deviceId)
+    if (
+      !revoked &&
+      registry.isReadable() &&
+      !registry.listDevices({ fresh: true }).some((device) => device.deviceId === args.deviceId)
+    ) {
+      return { revoked: false, alreadyRevoked: true }
+    }
+    return { revoked }
   })
 
   ipc.handle('mobile:revokeRuntimeAccess', (_event, args: { deviceId: string }) => {
@@ -204,7 +218,15 @@ export function registerMobileHandlers(
     if (!registry) {
       return { revoked: false }
     }
-    return { revoked: rpcServer.revokeRuntimeAccess(args.deviceId) }
+    const revoked = rpcServer.revokeRuntimeAccess(args.deviceId)
+    if (
+      !revoked &&
+      registry.isReadable() &&
+      !registry.listDevices({ fresh: true }).some((device) => device.deviceId === args.deviceId)
+    ) {
+      return { revoked: false, alreadyRevoked: true }
+    }
+    return { revoked }
   })
 
   ipc.handle('mobile:getWindowsFirewallStatus', (_event, args?: { address?: string }) => {
