@@ -24,7 +24,7 @@ Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan 
 | 3   | `src/shared/cloudflare-relay-settings.ts` (C)                                                         | cloudflare       | file baru (kontrak setting)                                                                         |
 | 4   | `src/shared/cloudflare-relay-status.ts` (C)                                                           | cloudflare       | file baru (payload status)                                                                          |
 | 5   | `src/shared/settings/global-settings-base.ts`                                                         | cloudflare+turso | import + intersect `CloudflareRelaySettings` + `TursoSettings`                                      |
-| 6   | `src/shared/settings/default-global-settings.ts`                                                      | turso            | default `tursoDatabaseUrl`, `tursoAuthToken`                                                        |
+| 6   | `src/shared/settings/default-global-settings.ts`                                                      | turso            | default turso dihapus 2026-12-10 (byte-identical upstream; key optional + consumer pakai `?? ''`)    |
 | 7   | `src/preload/api/mobile/mobile-api.ts`                                                                | cloudflare       | import type + 3 method types                                                                        |
 | 8   | `src/preload/api/mobile/mobile-bridge.ts`                                                             | cloudflare       | 3 `ipcRenderer.invoke`                                                                              |
 | 9   | `src/main/ipc/mobile.ts`                                                                              | cloudflare       | import + `registerCloudflareRelayHandlers()`                                                        |
@@ -121,7 +121,9 @@ intersect `CloudflareRelaySettings & TursoSettings` di `GlobalSettingsBase`.
 **26. `main/ipc/turso/turso-snippet-handlers.ts` (C)**, **27. `register-core-handlers.ts`**,
 **28. `preload/api/turso-bridge.ts` (C)**, **29. `preload/api-types.ts`** (field `turso`;
 opsional `got?: { generatePlan }` untuk GoT plan IPC upstream), **30. `preload/index.ts`**,
-**31–32. `TursoIntegrationCard`** di `IntegrationsPane.tsx`, **6. `settings/default-global-settings.ts`**.
+**31–32. `TursoIntegrationCard`** di `IntegrationsPane.tsx`. (Default turso tadinya di `settings/default-global-settings.ts`,
+dihapus 2026-12-10 — key `tursoDatabaseUrl?`/`tursoAuthToken?` optional di `TursoSettings`, semua consumer
+pakai `?.… ?? ''`, jadi default kosong redundant + bikin file kena ratchet max-lines.)
 
 > 📌 Bridge baca kredensial dari **settings store** (`settings.tursoDatabaseUrl` + `tursoAuthToken`), bukan env.
 > `issues-panel-create-dialog.tsx` pakai `window.api.got!.generatePlan` (guard `typeof … === 'function'`).
@@ -147,7 +149,7 @@ bukan efek merge — dibuktikan dengan menjalankan gate yang sama di commit sebe
 | `focus-read-ratchet`                   | `file-explorer-row-context-menu.tsx` (+1, `openHttpLink`) dan `repo-runtime-owner.ts` (3 vs 2, helper fork) | baseline entry + komentar                                                                |
 | `layout-writer-ratchets`               | `issue-details-actions.ts` (5 write)                                                                        | baseline entry + komentar (pola sama dengan `check-run-details-actions.ts` upstream = 9) |
 
-## Merge 2026-11-28 — apa yang berubah (terbaru)
+## Merge 2026-11-28 — apa yang berubah
 
 Upstream +328 commit (perf 158, fix 120, feat 21 — mayoritas mobile + Windows ARM64 packaging).
 **1 konflik merge:** `src/shared/settings/global-settings-base.ts` — keep semuanya:
@@ -198,6 +200,39 @@ sisa ruang mepet, split kalau nambah UI cloudflare di situ.
 - Stale build artifacts di path lama (`mobile/src/terminal/*.generated.ts`,
   `mobile/src/components/pr-sidebar/mermaid-page-engine.generated.ts`) dihapus — generated files
   kini hidup di `mobile/src/terminal/document/` dan `mobile/src/components/mermaid/` (gitignored).
+
+## Merge 2026-12-10 — apa yang berubah (terbaru)
+
+Upstream **+2023 commit** (HEAD `72f6c7684b4`). **6 konflik merge:**
+
+1. `src/shared/settings/global-settings-base.ts` — union dua sisi: keep `CloudflareRelaySettings & TursoSettings`
+   (kita) + `FloatingWorkspaceRolloutSettings & WorkspaceBoardRolloutSettings & Wsl* & nativeChatIdleCompaction?`
+   (upstream).
+2. `…/file-explorer/panel/FileExplorer.tsx` — upstream hapus `isFilesViewActive` (kini turunkan dari
+   `treeView === 'files'` + `searchActive`) dan wrap background menu jadi `{readOnly ? null : …}`.
+   Re-inject kedua snippet block; karena ratchet max-lines (FileExplorer 405 > 400), kedua block
+   di-extract ke wrapper baru `src/custom-modules/snippets/renderer/components/SnippetsBlocks.tsx`.
+3. `…/right-sidebar/right-sidebar-panel-content.tsx` — upstream pindahkan panel plugin ke
+   `RetainedPluginPanels` (hapus import `isPluginPanelTabKey`/`PluginPanel`); block
+   `CustomPanelContent` di-re-inject setelah `<BotPeoplePanel />`.
+4. `…/tab-group/TabGroupSplitLayout.tsx` — upstream buang drag-strip 4px kita, keep mekanisme
+   `data-terminal-focus-release-surface`; re-inject `<MainWindowHero worktreeId={worktreeId} />`.
+5. `src/renderer/src/i18n/locales/en.json` — union: keep key custom kita (`custom.*` dsb) +
+   key upstream baru (`hosts.relayedWsl`, `shell.uncConfirm` dsb).
+6. `…/store/slices/right-sidebar/right-sidebar-state.ts` — keep `openOrchestrationBoardPage()`
+   (dipakai `issues` panel custom); buang `setRightSidebarExplorerView` (upstream hapus, zero consumer).
+
+**Perbaikan terkait merge:**
+
+- Upstream rename `classifyListIssuesError` → `classifyListFetchError(err: unknown, items?)` di
+  `src/main/gitlab/requests/glab-error-classification.ts`; update re-export `gl-utils.ts` + call site
+  `snippets.ts` (custom modules snippets).
+- `verify-injections.sh`: marker SnippetBlock/TursoSnippetBlock kini grep di `SnippetsBlocks.tsx`.
+  FileExplorer.tsx grep marker `SnippetsBlocks`. Marker turso `tursoDatabaseUrl` pindah ke
+  `src/shared/turso/turso-settings.ts` (default-global-settings.ts kini byte-identical upstream —
+  default `tursoDatabaseUrl: ''`/`tursoAuthToken: ''` dihapus, key optional + semua consumer
+  pakai `?? ''`, dan kedua baris itu bikin file 301 baris efektif > ratchet max-lines 300).
+- `pnpm tc` exit 0, `verify-injections.sh` exit 0, oxlint/oxfmt bersih di file yang berubah.
 
 ## Merge 2026-11-21 — apa yang berubah
 
@@ -273,9 +308,10 @@ test -f src/shared/types.ts && echo exists || echo MISSING
 # Snippets GitLab
 grep -c 'registerGitLabSnippetHandlers' src/main/ipc/source-control/gitlab.ts
 grep -c 'custom-modules/snippets' src/preload/api/gitlab/gitlab-api.ts
-grep -c 'SnippetBlock' src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx
+grep -c 'SnippetBlock' src/custom-modules/snippets/renderer/components/SnippetsBlocks.tsx
+grep -c 'SnippetsBlocks' src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx
 # Turso
-grep -c 'TursoSnippetBlock' src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx
+grep -c 'TursoSnippetBlock' src/custom-modules/snippets/renderer/components/SnippetsBlocks.tsx
 grep -c 'turso' src/renderer/src/components/right-sidebar/file-explorer/panel/file-explorer-row-context-menu.tsx
 grep -c 'turso' src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerBackgroundMenu.tsx
 grep -c 'registerTursoSnippetHandlers' src/main/ipc/register-core-handlers/register-core-handlers.ts
@@ -285,7 +321,7 @@ test -f src/main/ipc/turso/turso-snippet-handlers.ts && echo exists || echo MISS
 test -f src/preload/api/turso-bridge.ts && echo exists || echo MISSING
 grep -c 'TursoIntegrationCard' src/renderer/src/components/settings/integrations/IntegrationsPane.tsx
 grep -c 'TursoSettings' src/shared/settings/global-settings-base.ts
-grep -c 'tursoDatabaseUrl' src/shared/settings/default-global-settings.ts
+grep -c 'tursoDatabaseUrl' src/shared/turso/turso-settings.ts
 ```
 
 Setelah semua lolos:

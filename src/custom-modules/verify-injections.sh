@@ -65,7 +65,8 @@ require_file src/shared/types.ts
 echo "── snippets (gitlab)"
 grep_marker src/main/ipc/source-control/gitlab.ts registerGitLabSnippetHandlers
 grep_marker src/preload/api/gitlab/gitlab-api.ts custom-modules/snippets
-grep_marker src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx SnippetBlock
+grep_marker src/custom-modules/snippets/renderer/components/SnippetsBlocks.tsx SnippetBlock
+grep_marker src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx SnippetsBlocks
 
 echo "── snippets (turso)"
 require_file src/shared/turso/turso-snippet-types.ts
@@ -74,8 +75,8 @@ require_file src/main/ipc/turso/turso-snippet-handlers.ts
 require_file src/preload/api/turso-bridge.ts
 require_file src/renderer/src/components/integrations/turso-integration-card.tsx
 grep_marker src/shared/settings/global-settings-base.ts TursoSettings
-grep_marker src/shared/settings/default-global-settings.ts tursoDatabaseUrl
-grep_marker src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx TursoSnippetBlock
+grep_marker src/shared/turso/turso-settings.ts tursoDatabaseUrl
+grep_marker src/custom-modules/snippets/renderer/components/SnippetsBlocks.tsx TursoSnippetBlock
 grep_marker src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerBackgroundMenu.tsx Sync to Turso
 grep_marker src/renderer/src/components/right-sidebar/file-explorer/panel/file-explorer-row-context-menu.tsx Sync to Turso
 grep_marker src/main/ipc/register-core-handlers/register-core-handlers.ts registerTursoSnippetHandlers

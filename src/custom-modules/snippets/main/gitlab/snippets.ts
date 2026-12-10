@@ -3,7 +3,7 @@ import type { ClassifiedError } from '../../../../shared/errors/classified-error
 import type { IssueSourcePreference } from '../../../../shared/repository/repo-types'
 import {
   acquire,
-  classifyListIssuesError,
+  classifyListFetchError,
   getGlabKnownHosts,
   glabExecFileAsync,
   glabHostnameArgs,
@@ -108,10 +108,9 @@ export async function listProjectSnippets(
     const data = JSON.parse(stdout) as RESTSnippet[]
     return { items: Array.isArray(data) ? data.map(mapSnippet) : [] }
   } catch (err) {
-    const stderr = err instanceof Error ? err.message : String(err)
     return {
       items: [],
-      error: classifyListIssuesError(stderr)
+      error: classifyListFetchError(err)
     }
   } finally {
     release()

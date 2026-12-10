@@ -1,7 +1,7 @@
 export { acquire, release } from '../../../../main/gitlab/requests/glab-request-admission'
 export {
   classifyGlabError,
-  classifyListIssuesError
+  classifyListFetchError
 } from '../../../../main/gitlab/requests/glab-error-classification'
 export { getGlabKnownHosts } from '../../../../main/gitlab/projects/gitlab-known-host-probe'
 export type { LocalGitExecOptions } from '../../../../main/gitlab/projects/gitlab-known-host-probe'
