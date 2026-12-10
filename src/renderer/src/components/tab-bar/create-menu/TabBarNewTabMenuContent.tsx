@@ -21,6 +21,7 @@ import { BotGroupNewThreadMenuItems } from '../../bots/BotGroupNewThreadMenuItem
 import { advanceAgentSessionsTourPastNewTab } from '@/components/contextual-tours/agent-sessions-tour-new-tab'
 import { floatingTerminalCreateActions } from '@/components/floating-terminal/workspace/use-floating-terminal-create-actions'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
+import { BotMenu } from '../../../../../custom-modules/bots-floating/BotMenu'
 
 export type TabBarNewTabMenuContentProps = {
   props: TabBarProps
@@ -223,6 +224,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
           }
         />
       ) : null}
+      {showStaticCreateMenuItems && !terminalOnly ? <BotMenu surface={newTabMenuSurface} /> : null}
       {showStaticCreateMenuItems && showAgentLaunchItems && !botGroup && workspaceTabs === 'all' ? (
         <>
           <DropdownMenuSeparator />

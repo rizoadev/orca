@@ -6,3 +6,4 @@ src/main/opencode-usage/schema-helpers.ts
 src/renderer/src/components/stats/share-card-utils.test.ts
 src/renderer/src/components/stats/share-card-utils.tsx
 tests/layout-owner-e2e/helpers
+src/custom-modules/snippets/main/gitlab/gl-utils.ts

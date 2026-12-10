@@ -24,7 +24,7 @@ Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan 
 | 3   | `src/shared/cloudflare-relay-settings.ts` (C)                                                         | cloudflare       | file baru (kontrak setting)                                                                         |
 | 4   | `src/shared/cloudflare-relay-status.ts` (C)                                                           | cloudflare       | file baru (payload status)                                                                          |
 | 5   | `src/shared/settings/global-settings-base.ts`                                                         | cloudflare+turso | import + intersect `CloudflareRelaySettings` + `TursoSettings`                                      |
-| 6   | `src/shared/settings/default-global-settings.ts`                                                      | turso            | default turso dihapus 2026-12-10 (byte-identical upstream; key optional + consumer pakai `?? ''`)    |
+| 6   | `src/shared/settings/default-global-settings.ts`                                                      | turso            | default turso dihapus 2026-12-10 (byte-identical upstream; key optional + consumer pakai `?? ''`)   |
 | 7   | `src/preload/api/mobile/mobile-api.ts`                                                                | cloudflare       | import type + 3 method types                                                                        |
 | 8   | `src/preload/api/mobile/mobile-bridge.ts`                                                             | cloudflare       | 3 `ipcRenderer.invoke`                                                                              |
 | 9   | `src/main/ipc/mobile.ts`                                                                              | cloudflare       | import + `registerCloudflareRelayHandlers()`                                                        |
@@ -54,6 +54,7 @@ Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan 
 | 33  | `src/shared/voice-call-types.ts` (C)                                                                  | voice (DISABLED) | file baru (kontrak tipe) — masih ada                                                                |
 | 34  | `src/main/ipc/speech.ts`                                                                              | voice (DISABLED) | import + call dikomentari                                                                           |
 | 35  | `config/scripts/localization/catalog-validation/localization-surfaces.mjs`                            | i18n             | root `src/custom-modules` di `sourceRoots` desktop (tanpa ini key custom tak masuk `en.json`)       |
+| 36  | `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx`                         | bots-floating    | import + `{… ? <BotMenu surface={newTabMenuSurface} /> : null}` (satu baris, ≤100 kolom)            |
 
 ---
 
@@ -108,6 +109,16 @@ intersect `CloudflareRelaySettings & TursoSettings` di `GlobalSettingsBase`.
 > 📌 AI-work / AI-plan (`custom-modules/issues/renderer/.../issues-panel-ai-{work,plan}.ts`) kini pakai
 > `launchAgentInNewTabWithOutcome` + `createNonSecureContextUuid` (bukan lagi `launchAgentBackgroundSession`
 > yang sudah dihapus, cluster dead-code).
+
+### Bots in the floating panel
+
+**36. `create-menu/TabBarNewTabMenuContent.tsx`** — `import { BotMenu } from '…custom-modules/bots-floating/BotMenu'`
+
+- satu baris render `{showStaticCreateMenuItems && !terminalOnly ? <BotMenu surface={newTabMenuSurface} /> : null}`.
+  Anchor inject: baris `showStaticCreateMenuItems && showAgentLaunchItems`. Sisanya (menu, tab chat/room,
+  `agentSessionAgent`, layout-owner relay) ada di `src/custom-modules/bots-floating/` — lihat
+  `BOTS-FLOATING-MODULE.md`. Jangan bikin baris inject >100 kolom: oxfmt akan memecahnya dan inject ulang
+  membuat duplikat.
 
 ### Snippets (GitLab)
 

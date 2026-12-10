@@ -84,3 +84,9 @@ src/custom-modules/<name>/
 ├── <name>-store.ts        ← Zustand store (if any)
 └── renderer/...           ← deep renderer files (stores accessed from multiple places)
 ```
+
+## Worked example
+
+`BOTS-FLOATING-MODULE.md` is a complete small module: a menu surface (`BotMenu.tsx`) plus one
+action module (`open-bot-in-floating-panel.ts`), one upstream render line, one `inject-custom-modules.sh`
+section, and a `verify-injections.sh` group.

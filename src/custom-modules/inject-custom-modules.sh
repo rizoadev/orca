@@ -270,6 +270,31 @@ else
 fi
 
 # ─────────────────────────────────────────────────────────────
+# ── 13. bots in the floating panel — create-menu entries
+# ─────────────────────────────────────────────────────────────
+# Bots live in src/custom-modules/bots-floating/; upstream only gets one import + one render line.
+NEWTABMENU="$ROOT/src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx"
+if [ ! -f "$NEWTABMENU" ]; then
+  echo "✗ create-menu/TabBarNewTabMenuContent.tsx not found"
+  FAIL=1
+elif grep -qF 'custom-modules/bots-floating' "$NEWTABMENU"; then
+  echo "✓ TabBarNewTabMenuContent.tsx — already injected"
+else
+  inject_import "$NEWTABMENU" "import { BotMenu } from '../../../../../custom-modules/bots-floating/BotMenu'"
+  BOT_MENU_LINE="      {showStaticCreateMenuItems && !terminalOnly ? <BotMenu surface={newTabMenuSurface} /> : null}"
+  if grep -qF 'showStaticCreateMenuItems && showAgentLaunchItems' "$NEWTABMENU"; then
+    awk -v line="$BOT_MENU_LINE" '
+      !done && /showStaticCreateMenuItems && showAgentLaunchItems/ { print line; done = 1 }
+      { print }
+    ' "$NEWTABMENU" > "$NEWTABMENU.tmp" && mv "$NEWTABMENU.tmp" "$NEWTABMENU"
+    echo "✓ TabBarNewTabMenuContent.tsx — injected"
+  else
+    echo "✗ TabBarNewTabMenuContent.tsx — agent-launch anchor not found, add <BotMenu> manually"
+    FAIL=1
+  fi
+fi
+
+# ─────────────────────────────────────────────────────────────
 # ── Summary
 # ─────────────────────────────────────────────────────────────
 echo ""
@@ -289,6 +314,7 @@ if [ $FAIL -eq 0 ]; then
   echo " 10. src/preload/index.ts                                           — voice preload bridge"
   echo " 11. src/main/ipc/speech.ts                                         — voice IPC handlers"
   echo " 12. config/scripts/localization/catalog-validation/localization-surfaces.mjs — custom-modules catalog root"
+  echo " 13. src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx — floating bots menu"
 else
   echo "⚠️  Some injections failed — check messages above and apply manually."
   echo "     See src/custom-modules/docs/ for exact lines."

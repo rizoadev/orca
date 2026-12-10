@@ -19133,7 +19133,6 @@
           "8a0898ae4c": "Text diff is unavailable for this file.",
           "3c6e71df22": "Text diff is unavailable for this file in branch compare.",
           "6c4f1a8d2e": "Check details are unavailable.",
-          "resolveConflictGuidance": "Resolve the conflict in Git or restore one side before reopening it.",
           "issueDetailsUnavailable": "Issue unavailable."
         },
         "EditorPanelHeader": {
@@ -33925,7 +33924,8 @@
     "syncedToTursoSnippet": "Synced to Turso snippet",
     "syncingToGitLabSnippet": "Syncing to GitLab Snippet…",
     "cannotSyncBinaryToSnippet": "Cannot sync binary file to snippet",
-    "openLink": "Open"
+    "openLink": "Open",
+    "botsEmpty": "No bots yet"
   },
   "hosts": {
     "relayedWsl": {

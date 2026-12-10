@@ -114,3 +114,19 @@ TabGroupSplitLayout (upstream)
               └── useMottoStore()               (our Zustand store)
                   └── motto                     → editable text, persisted to localStorage
 ```
+
+## bots-floating — Bots in the floating panel
+
+`src/custom-modules/bots-floating/` puts every bot's Home chat and every bot group's room into
+the floating terminal panel's "+" menu, so a chat opens beside the current workspace instead of
+switching to the bot's home folder.
+
+- `BotMenu.tsx` — the menu entries (bots → Home chat, groups → room). Renders nothing unless the
+  surface is `floating-panel`; the visibility gates stay in upstream's expression.
+- `open-bot-in-floating-panel.ts` — draws the chat/room tab in `global-floating-terminal`.
+  The host anchors bot tabs to the bot's home workspace and has no RPC to place one elsewhere, so
+  the tab is created client-side (`createUnifiedTab`) and must carry `agentSessionAgent` — the
+  chat overlay drops `agent-session` tabs without it.
+
+Single touch point: `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx`
+(one import line + one render line, re-applied by `inject-custom-modules.sh` §13).

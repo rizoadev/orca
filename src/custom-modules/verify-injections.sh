@@ -88,6 +88,11 @@ echo "── voice (disabled — must stay commented out)"
 require_file src/shared/voice-call-types.ts
 grep_marker src/main/ipc/speech.ts voice
 
+echo "── bots floating panel"
+require_file src/custom-modules/bots-floating/BotMenu.tsx
+require_file src/custom-modules/bots-floating/open-bot-in-floating-panel.ts
+grep_marker src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx custom-modules/bots-floating
+
 echo "── localization"
 grep_marker config/scripts/localization/catalog-validation/localization-surfaces.mjs "path.join('src', 'custom-modules')"
 
