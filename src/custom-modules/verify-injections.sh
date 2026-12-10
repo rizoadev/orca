@@ -92,6 +92,7 @@ echo "── bots floating panel"
 require_file src/custom-modules/bots-floating/BotMenu.tsx
 require_file src/custom-modules/bots-floating/open-bot-in-floating-panel.ts
 grep_marker src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx custom-modules/bots-floating
+grep_marker src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts "tab === 'bots'"
 
 echo "── localization"
 grep_marker config/scripts/localization/catalog-validation/localization-surfaces.mjs "path.join('src', 'custom-modules')"

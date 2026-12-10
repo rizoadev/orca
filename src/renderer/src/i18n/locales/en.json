@@ -33925,7 +33925,9 @@
     "syncingToGitLabSnippet": "Syncing to GitLab Snippet…",
     "cannotSyncBinaryToSnippet": "Cannot sync binary file to snippet",
     "openLink": "Open",
-    "botsEmpty": "No bots yet"
+    "botsEmpty": "No bots yet",
+    "bots": "Bots",
+    "botsTitle": "Bots"
   },
   "hosts": {
     "relayedWsl": {

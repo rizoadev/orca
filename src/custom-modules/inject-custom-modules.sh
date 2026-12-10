@@ -295,6 +295,84 @@ else
 fi
 
 # ─────────────────────────────────────────────────────────────
+# 14. Right sidebar route — custom tab ids survive a restart
+#     (normalizeRightSidebarRoute sends unknown ids back to explorer) and the
+#     ActiveRightSidebarTab re-export the custom modules import.
+# ─────────────────────────────────────────────────────────────
+ROUTE="src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts"
+if [ ! -f "$ROUTE" ]; then
+  echo "✗ right-sidebar-route.ts not found"
+  FAIL=1
+elif grep -qF "custom-modules/bots" "$ROUTE"; then
+  echo "✓ right-sidebar-route.ts — already injected"
+else
+  if ! grep -qF "export type { ActiveRightSidebarTab }" "$ROUTE"; then
+    awk '
+      !done && /isPluginPanelTabKey/ { print; print ""; print "export type { ActiveRightSidebarTab } from \x27../../../../../shared/ui-chrome/ui-chrome-types\x27"; done = 1; next }
+      { print }
+    ' "$ROUTE" > "$ROUTE.tmp" && mv "$ROUTE.tmp" "$ROUTE"
+  fi
+  if ! grep -qF "custom-modules/issues" "$ROUTE"; then
+    awk -v line="    tab === 'issues' || // custom-modules/issues" '
+      !done && /tab === .ports./ { print; print line; done = 1; next }
+      { print }
+    ' "$ROUTE" > "$ROUTE.tmp" && mv "$ROUTE.tmp" "$ROUTE"
+  fi
+  if ! grep -qF "custom-modules/voice" "$ROUTE"; then
+    awk -v line="    tab === 'voice' || // custom-modules/voice" '
+      !done && /custom-modules\/issues/ { print; print line; done = 1; next }
+      { print }
+    ' "$ROUTE" > "$ROUTE.tmp" && mv "$ROUTE.tmp" "$ROUTE"
+  fi
+  if grep -qF "tab === 'bot-people'" "$ROUTE"; then
+    awk -v line="    tab === 'bots' || // custom-modules/bots" '
+      !done && /tab === .bot-people./ { print line; done = 1 }
+      { print }
+    ' "$ROUTE" > "$ROUTE.tmp" && mv "$ROUTE.tmp" "$ROUTE"
+    echo "✓ right-sidebar-route.ts — injected"
+  else
+    echo "✗ right-sidebar-route.ts — bot-people anchor not found, add the custom tab ids manually"
+    FAIL=1
+  fi
+fi
+
+# ─────────────────────────────────────────────────────────────
+# 15. Right sidebar tab union — the custom tab ids the activity bar carries
+#     (ActiveRightSidebarTab is derived from this list)
+# ─────────────────────────────────────────────────────────────
+TABS="src/shared/ui-chrome/ui-chrome-types.ts"
+if [ ! -f "$TABS" ]; then
+  echo "✗ ui-chrome-types.ts not found"
+  FAIL=1
+elif grep -qF "custom-modules/bots" "$TABS"; then
+  echo "✓ ui-chrome-types.ts — already injected"
+else
+  if grep -qF "custom-modules/issues -> orchestration board" "$TABS"; then
+    awk -v line="  'bots', // custom-modules/bots" '
+      !done && /custom-modules\/issues -> orchestration board/ { print; print line; done = 1; next }
+      { print }
+    ' "$TABS" > "$TABS.tmp" && mv "$TABS.tmp" "$TABS"
+  elif grep -qF "  'ports'," "$TABS"; then
+    awk '
+      !done && /^  .ports.,$/ {
+        print
+        print "  \x27issues\x27, // custom-modules/issues"
+        print "  \x27voice\x27, // custom-modules/voice"
+        print "  \x27orchestration\x27, // custom-modules/issues -> orchestration board"
+        print "  \x27bots\x27, // custom-modules/bots"
+        done = 1
+        next
+      }
+      { print }
+    ' "$TABS" > "$TABS.tmp" && mv "$TABS.tmp" "$TABS"
+  else
+    echo "✗ ui-chrome-types.ts — ports anchor not found, add the custom tab ids manually"
+    FAIL=1
+  fi
+  grep -qF "custom-modules/bots" "$TABS" && echo "✓ ui-chrome-types.ts — injected"
+fi
+
+# ─────────────────────────────────────────────────────────────
 # ── Summary
 # ─────────────────────────────────────────────────────────────
 echo ""
@@ -315,6 +393,8 @@ if [ $FAIL -eq 0 ]; then
   echo " 11. src/main/ipc/speech.ts                                         — voice IPC handlers"
   echo " 12. config/scripts/localization/catalog-validation/localization-surfaces.mjs — custom-modules catalog root"
   echo " 13. src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx — floating bots menu"
+  echo " 14. src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts  — custom sidebar tab ids"
+  echo " 15. src/shared/ui-chrome/ui-chrome-types.ts                       — custom sidebar tab union"
 else
   echo "⚠️  Some injections failed — check messages above and apply manually."
   echo "     See src/custom-modules/docs/ for exact lines."

@@ -106,6 +106,7 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'issues', // custom-modules/issues
   'voice', // custom-modules/voice
   'orchestration', // custom-modules/issues -> orchestration board
+  'bots', // custom-modules/bots
   'bot-activity',
   'bot-automations',
   'bot-connectors',

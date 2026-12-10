@@ -115,11 +115,12 @@ TabGroupSplitLayout (upstream)
                   └── motto                     → editable text, persisted to localStorage
 ```
 
-## bots-floating — Bots in the floating panel
+## bots-floating / bots-sidebar — Bots in the floating panel and the right sidebar
 
 `src/custom-modules/bots-floating/` puts every bot's Home chat and every bot group's room into
-the floating terminal panel's "+" menu, so a chat opens beside the current workspace instead of
-switching to the bot's home folder.
+the floating terminal panel's "+" menu, and `src/custom-modules/bots-sidebar/` lists the same rows
+under a "Bots" activity tab in the right sidebar. Either way a chat opens beside the current
+workspace instead of switching to the bot's home folder.
 
 - `BotMenu.tsx` — the menu entries (bots → Home chat, groups → room). Renders nothing unless the
   surface is `floating-panel`; the visibility gates stay in upstream's expression.
@@ -128,5 +129,7 @@ switching to the bot's home folder.
   the tab is created client-side (`createUnifiedTab`) and must carry `agentSessionAgent` — the
   chat overlay drops `agent-session` tabs without it.
 
-Single touch point: `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx`
-(one import line + one render line, re-applied by `inject-custom-modules.sh` §13).
+Touch points: `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx`
+(one import line + one render line, §13), plus the sidebar id accepted in
+`src/shared/ui-chrome/ui-chrome-types.ts` (§15) and
+`src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts` (§14).
