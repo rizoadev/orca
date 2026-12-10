@@ -20,6 +20,8 @@ const FLOATING = FLOATING_TERMINAL_WORKTREE_ID
 
 function showTab(tabId: string): void {
   const state = useAppStore.getState()
+  // Docking must reveal the panel even when it is closed for this window.
+  state.openFloatingWorkspaceForWindow()
   const groupId = state.getTab(tabId)?.groupId
   if (groupId) {
     state.focusGroup(FLOATING, groupId)

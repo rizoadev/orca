@@ -119,8 +119,8 @@ TabGroupSplitLayout (upstream)
 
 `src/custom-modules/bots-floating/` puts every bot's Home chat and every bot group's room into
 the floating terminal panel's "+" menu, and `src/custom-modules/bots-sidebar/` lists the same rows
-under a "Bots" activity tab in the right sidebar. Either way a chat opens beside the current
-workspace instead of switching to the bot's home folder.
+under a "Bots" activity tab in the right sidebar. The floating menu docks the chat beside the
+current workspace; a sidebar row draws it inside the panel, with a button to dock it instead.
 
 - `BotMenu.tsx` — the menu entries (bots → Home chat, groups → room). Renders nothing unless the
   surface is `floating-panel`; the visibility gates stay in upstream's expression.

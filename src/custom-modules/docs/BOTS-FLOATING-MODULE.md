@@ -1,8 +1,9 @@
 # BOTS-FLOATING-MODULE
 
-Bots in the floating terminal panel **and** in the right sidebar: the floating panel's "+" menu and
-the sidebar's "Bots" tab both list every bot (Home chat) and every bot group (room), and either one
-docks the chat beside whatever workspace is active.
+Bots in the floating terminal panel **and** in the right sidebar. Both surfaces list every bot (Home
+chat) and every bot group (room). From the "+" menu a chat docks into the floating panel; from the
+sidebar's "Bots" tab a row opens the chat _inside the panel_, and its trailing button docks the same
+chat into the floating panel instead.
 
 ## Touch points (upstream)
 
@@ -40,6 +41,18 @@ files still need to accept the id, and both are injected (§14, §15):
 
 The sidebar wiring is the existing custom-module bridge: `custom-right-sidebar-tabs.ts` (`'bots'`),
 `custom-activity-items.ts` (activity bar button) and `custom-panel-content.tsx` (lazy panel).
+
+## Chat inside the sidebar panel
+
+The sidebar panel renders the chat directly instead of a tab: `SidebarChatPane.tsx` mounts
+`NativeChatView` (`mode="structured"`) with the bots-sidebar wrappers the workspace overlay uses —
+`NativeChatViewTabContext`, `NativeChatPaneLifetime`, `NativeChatHostOutageOwner`,
+`NativeChatComposerEditorOwner`, `ActivityPortalContainer` — under a synthetic tab id
+(`sidebar-bot-chat:<sessionId>`) and `structuredAgentSessionTargetForHost(bot.hostId)` as the target.
+A room reuses `BotGroupChat` as-is. Nothing is added to a worktree, so the panel needs no tab.
+
+Every pane owns its `PaneLifetime`, so the panel chat and the floating chat can show the same session
+at once (verified in the dev build: no console errors).
 
 ## Why the tab is drawn client-side
 

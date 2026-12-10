@@ -33927,7 +33927,10 @@
     "openLink": "Open",
     "botsEmpty": "No bots yet",
     "bots": "Bots",
-    "botsTitle": "Bots"
+    "botsTitle": "Bots",
+    "botsBack": "Back",
+    "botsOpening": "Opening…",
+    "botsOpenFloating": "Open in the floating panel"
   },
   "hosts": {
     "relayedWsl": {
