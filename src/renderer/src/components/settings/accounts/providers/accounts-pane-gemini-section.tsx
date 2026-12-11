@@ -7,6 +7,7 @@ import { AgentIcon } from '../../../agent/icons/AgentIcon'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
+import { GeminiApiKeyRow } from '../../../../../../custom-modules/voice/renderer/src/components/settings/gemini-api-key-row'
 
 export function renderGeminiAccountsSection(
   model: AccountsPaneSectionModel,
@@ -82,6 +83,7 @@ export function renderGeminiAccountsSection(
             }}
           />
         </SearchableSetting>
+        <GeminiApiKeyRow t={t} />
       </SettingsGroup>
     </div>
   )

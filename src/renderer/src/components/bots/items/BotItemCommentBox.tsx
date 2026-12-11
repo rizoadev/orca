@@ -50,6 +50,10 @@ import { BOT_ITEM_LIMITS, type BotItem } from '../../../../../shared/bots/bot-it
 import { botItemCommentDraftScope } from './bot-item-comment-draft'
 import { useKeepFloatingTerminalTriggerClear } from '../../floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import { BOT_ITEM_TOOL_ROW_TOUCH_FIT } from './BotItemStepper'
+import {
+  LiveCallToggleButton,
+  LiveCallPanel
+} from '../../../../../custom-modules/voice/renderer/src/components/live-call/live-call-composer-controls'
 import { BOT_ITEM_BOX_INSET, BOT_ITEM_BOX_PADDING } from './bot-item-gutter'
 import {
   BotItemReplyingTo,
@@ -114,6 +118,7 @@ function BotItemCommentField({
   const ime = useImeEnterGestureOwnership()
   const { draft, setDraft, flushDraftAppends } = useNativeChatDraft(scopeKey, ime.isComposing)
   const [caret, setCaret] = useState(draft.length)
+  const [liveCallOpen, setLiveCallOpen] = useState(false)
   const { notices, setNotice } = useNativeChatComposerNotice(undefined, null, scopeKey, draft)
   const box = useRef<HTMLDivElement | null>(null)
   const input = useRef<NativeChatComposerInput | null>(null)
@@ -364,6 +369,7 @@ function BotItemCommentField({
             ))}
           </div>
         ) : null}
+        {liveCallOpen ? <LiveCallPanel /> : null}
         <div className={cn('flex flex-wrap items-end gap-0.5', nav && BOT_ITEM_TOOL_ROW_TOUCH_FIT)}>
           {access.session ? <NativeChatAttachButton onAttach={fileDrops.pickAttachments} /> : null}
           <div ref={field} className={cn('min-w-0 flex-1', layout.slot)}>
@@ -399,7 +405,11 @@ function BotItemCommentField({
               {nav}
             </div>
           ) : null}
-          <span className="ml-auto flex shrink-0">
+          <span className="ml-auto flex shrink-0 items-center gap-0.5">
+            <LiveCallToggleButton
+              open={liveCallOpen}
+              onToggle={() => setLiveCallOpen((open) => !open)}
+            />
             <NativeChatDictationButton
               disabled={dictation.dictationDisabled}
               isDictating={dictation.isDictating}

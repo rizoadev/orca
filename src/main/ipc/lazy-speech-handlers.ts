@@ -1,4 +1,5 @@
 import { ipcMain, type IpcMainEvent } from 'electron'
+import { registerVoiceCallHandlers } from '../../custom-modules/voice/main/ipc/voice-call'
 import type { Store } from '../persistence/loading-store/store'
 import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/execution/commit-message-agent-environment'
 import { ensureSpeechServiceFactories } from '../speech/speech-runtime-service'
@@ -28,6 +29,7 @@ export function registerLazySpeechHandlers(
   store: Store,
   agentEnvResolvers?: CommitMessageAgentEnvironmentResolvers
 ): void {
+  registerVoiceCallHandlers() // custom-modules/voice
   let audioPortHandler: ((event: IpcMainEvent, sessionId: string) => void) | null = null
   const pendingAudioPortEvents: { event: IpcMainEvent; sessionId: string }[] = []
 

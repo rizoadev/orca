@@ -9969,7 +9969,9 @@
           "4d274a02f0": "OpenCode Go session cookie",
           "4d41177f74": "MiniMax session cookie",
           "7e9977b560": "Add account",
-          "109431f707": "OpenCode Go workspace id"
+          "109431f707": "OpenCode Go workspace id",
+          "geminiApiKeyTitle": "Google Gemini API Key",
+          "geminiApiKeyDescription": "Used by the voice call feature to transcribe speech and read summaries aloud. Stored permanently via safeStorage (~/.orca)."
         },
         "AdvancedPane": {
           "40b29e0bf3": "Restart",
@@ -33930,7 +33932,13 @@
     "botsTitle": "Bots",
     "botsBack": "Back",
     "botsOpening": "Opening…",
-    "botsOpenFloating": "Open in the floating panel"
+    "botsOpenFloating": "Open in the floating panel",
+    "voiceCall": {
+      "close": "Tutup Live Call",
+      "open": "Buka Live Call",
+      "loading": "Memuat Live Call…",
+      "chatPromptSent": "Prompt dikirim ke chat"
+    }
   },
   "hosts": {
     "relayedWsl": {

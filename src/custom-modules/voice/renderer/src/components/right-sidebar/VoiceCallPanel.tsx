@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Mic, Send } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { useVoiceChatRelay } from '../live-call/voice-chat-relay-context'
 import { useAudioPlayback } from '../../hooks/use-audio-playback'
 import { useVoiceMic } from '../../hooks/use-voice-mic'
 import { usePiTerminalWatcher } from '../../hooks/use-pi-terminal-watcher'
@@ -15,19 +14,16 @@ export function VoiceCallPanel(): React.JSX.Element {
   const [callId, setCallId] = useState<string | null>(null)
   const [status, setStatus] = useState<VoiceCallStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean | null>(null)
-  const [maskedKey, setMaskedKey] = useState<string>('')
-  const [apiKeyInput, setApiKeyInput] = useState('')
-  const [showKeySetup, setShowKeySetup] = useState(false)
-  const [autoSendToTerminal, setAutoSendToTerminal] = useState(true)
-  const [autoSpeakPiResponse, setAutoSpeakPiResponse] = useState(true)
+  const [autoSendToTerminal] = useState(true)
+  const [autoSpeakPiResponse] = useState(true)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
-  const [inputText, setInputText] = useState('')
 
   const activeTabId = useAppStore((s) => s.activeTabId)
   const activePtyId = useAppStore((s) =>
     activeTabId ? s.ptyIdsByTabId[activeTabId]?.[0] : undefined
   )
+
+  const micGateRef = useRef(true)
 
   const { enqueue: playAudio, stop: stopAudio } = useAudioPlayback(1)
   const {
@@ -35,7 +31,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     level: micLevel,
     start: startMic,
     stop: stopMic
-  } = useVoiceMic({ callId })
+  } = useVoiceMic({ callId, gateRef: micGateRef })
 
   const autoSendRef = useRef(autoSendToTerminal)
   autoSendRef.current = autoSendToTerminal
@@ -46,7 +42,16 @@ export function VoiceCallPanel(): React.JSX.Element {
   const callIdRef = useRef(callId)
   callIdRef.current = callId
 
+  const lastSpokenRef = useRef<{ key: string; at: number } | null>(null)
+  const lastUtteranceRef = useRef<{ text: string; at: number } | null>(null)
+
   const scrollRef = useRef<HTMLDivElement | null>(null)
+
+  const relay = useVoiceChatRelay()
+  const t = useTranslate()
+  const baselineRef = useRef<string | null>(null)
+  const armedRef = useRef(false)
+  const prevIsWorkingRef = useRef<boolean>(false)
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -54,31 +59,48 @@ export function VoiceCallPanel(): React.JSX.Element {
     }
   }, [transcript])
 
-  const refreshKeyStatus = useCallback(async (): Promise<void> => {
-    try {
-      const res = await window.api?.voiceCall?.getKeyStatus()
-      setApiKeyConfigured(res?.gemini ?? false)
-      setMaskedKey(res?.maskedKey ?? '')
-    } catch {
-      setApiKeyConfigured(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void refreshKeyStatus()
-  }, [refreshKeyStatus])
-
   const speakWithGemini = useCallback((textToSummarize: string): void => {
     const currentCallId = callIdRef.current
     if (!currentCallId) {
       return
     }
+    const dedupeKey = textToSummarize.slice(0, 200)
+    const last = lastSpokenRef.current
+    if (last && last.key === dedupeKey && Date.now() - last.at < 5000) {
+      return
+    }
+    lastSpokenRef.current = { key: dedupeKey, at: Date.now() }
     const prompt = `Berikut hasil respon dari terminal Pi CLI:\n\n${textToSummarize.slice(
       0,
       1200
     )}\n\nSampaikan ringkasan hasilnya dengan suara secara singkat, padat, dan jelas (1-2 kalimat saja dalam Bahasa Indonesia).`
     void window.api?.voiceCall?.sendText(currentCallId, prompt)
   }, [])
+
+  useEffect(() => {
+    if (!relay) {
+      return
+    }
+    const wasWorking = prevIsWorkingRef.current
+    const lastText = relay.lastAssistantText
+    if (
+      armedRef.current &&
+      wasWorking &&
+      !relay.isWorking &&
+      lastText &&
+      lastText !== baselineRef.current
+    ) {
+      if (autoSpeakRef.current) {
+        speakWithGemini(lastText)
+      }
+      baselineRef.current = lastText
+      armedRef.current = false
+    }
+    if (!relay.isWorking && !armedRef.current && lastText && lastText !== baselineRef.current) {
+      baselineRef.current = lastText
+    }
+    prevIsWorkingRef.current = relay.isWorking
+  }, [relay, speakWithGemini])
 
   const handlePiResponse = useCallback(
     (cleanedOutput: string): void => {
@@ -138,8 +160,10 @@ export function VoiceCallPanel(): React.JSX.Element {
           setStatus(event.status)
           if (event.status === 'listening') {
             setErrorMessage(null)
+            micGateRef.current = true
             void startMic()
           } else if (event.status === 'error' || event.status === 'idle') {
+            micGateRef.current = true
             stopMic()
             if (event.error) {
               setErrorMessage(event.error)
@@ -149,26 +173,38 @@ export function VoiceCallPanel(): React.JSX.Element {
           break
 
         case 'userUtteranceFinal': {
-          const sent = autoSendRef.current ? dispatchToTerminal(event.text) : false
-          if (sent) {
-            toast.success(`Terkirim ke Pi CLI: "${event.text}"`)
-          } else if (autoSendRef.current) {
-            toast.warning('Tidak ada terminal aktif untuk menerima prompt.')
+          const now = Date.now()
+          const prevUtterance = lastUtteranceRef.current
+          if (prevUtterance && prevUtterance.text === event.text && now - prevUtterance.at < 5000) {
+            break
           }
-          setTranscript((prev) => [
-            ...prev,
-            {
-              id: `user-${Date.now()}`,
-              role: 'user',
-              text: event.text,
-              sentToPty: sent,
-              timestamp: new Date().toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-              })
+          lastUtteranceRef.current = { text: event.text, at: now }
+          if (relay) {
+            const ok = relay.submitPrompt(event.text)
+            armedRef.current = ok !== false
+            toast.success(t('custom.voiceCall.chatPromptSent', 'Prompt dikirim ke chat'))
+          } else {
+            const sent = autoSendRef.current ? dispatchToTerminal(event.text) : false
+            if (sent) {
+              toast.success(`Terkirim ke Pi CLI: "${event.text}"`)
+            } else if (autoSendRef.current) {
+              toast.warning('Tidak ada terminal aktif untuk menerima prompt.')
             }
-          ])
+            setTranscript((prev) => [
+              ...prev,
+              {
+                id: `user-${Date.now()}`,
+                role: 'user',
+                text: event.text,
+                sentToPty: sent,
+                timestamp: new Date().toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit'
+                })
+              }
+            ])
+          }
           break
         }
 
@@ -192,10 +228,12 @@ export function VoiceCallPanel(): React.JSX.Element {
           break
 
         case 'audioChunk':
+          micGateRef.current = false
           playAudio(event.data, event.sampleRate)
           break
 
         case 'turnComplete':
+          micGateRef.current = true
           break
       }
     })
@@ -203,11 +241,24 @@ export function VoiceCallPanel(): React.JSX.Element {
     return () => {
       off()
     }
-  }, [dispatchToTerminal, playAudio, startMic, stopMic])
+  }, [relay, t, dispatchToTerminal, playAudio, startMic, stopMic])
+
+  const statusRef = useRef<VoiceCallStatus>(status)
+  statusRef.current = status
 
   const startCall = async (): Promise<void> => {
-    if (!apiKeyConfigured) {
-      setShowKeySetup(true)
+    try {
+      const res = await window.api?.voiceCall?.getKeyStatus()
+      if (!res?.gemini) {
+        toast.error('Google Gemini API key belum diatur. Set di Settings → Accounts → Gemini.')
+        return
+      }
+    } catch {
+      toast.error('Google Gemini API key belum diatur. Set di Settings → Accounts → Gemini.')
+      return
+    }
+    if (!window.api?.voiceCall?.start) {
+      toast.error('Voice call IPC tidak tersedia di build ini.')
       return
     }
     const newId = `voice-${Math.random().toString(36).slice(2, 9)}`
@@ -222,52 +273,18 @@ export function VoiceCallPanel(): React.JSX.Element {
     }
   }
 
-  const endCall = async (): Promise<void> => {
-    if (callId) {
-      stopMic()
-      stopAudio()
-      await window.api?.voiceCall?.close(callId)
-      setCallId(null)
-      setStatus('idle')
-    }
-  }
-
-  const saveKey = async (): Promise<void> => {
-    if (!apiKeyInput.trim()) {
-      return
-    }
-    try {
-      await window.api?.voiceCall?.saveGeminiApiKey(apiKeyInput.trim())
-      setApiKeyInput('')
-      setShowKeySetup(false)
-      await refreshKeyStatus()
-      toast.success('Gemini API key berhasil disimpan permanen!')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan key')
-    }
-  }
-
-  const handleSendManual = (): void => {
-    const text = inputText.trim()
-    if (!text) {
-      return
-    }
-    setInputText('')
-    const sent = dispatchToTerminal(text)
-    if (sent) {
-      toast.success(`Terkirim ke Pi CLI: "${text}"`)
-    }
-    setTranscript((prev) => [
-      ...prev,
-      {
-        id: `manual-${Date.now()}`,
-        role: 'user',
-        text,
-        sentToPty: sent,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  useEffect(() => {
+    void startCall()
+    return () => {
+      const id = callIdRef.current
+      if (id) {
+        stopMic()
+        stopAudio()
+        void window.api?.voiceCall?.close(id)
       }
-    ])
-  }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const isConnected = status === 'listening' || status === 'speaking' || status === 'thinking'
 
@@ -278,67 +295,21 @@ export function VoiceCallPanel(): React.JSX.Element {
         isConnected={isConnected}
         micListening={micListening}
         micLevel={micLevel}
-        apiKeyConfigured={apiKeyConfigured}
-        maskedKey={maskedKey}
-        apiKeyInput={apiKeyInput}
-        showKeySetup={showKeySetup}
-        autoSendToTerminal={autoSendToTerminal}
-        autoSpeakPiResponse={autoSpeakPiResponse}
-        activePtyId={activePtyId}
         hasTranscript={transcript.length > 0}
         errorMessage={errorMessage}
-        onToggleKeySetup={() => setShowKeySetup((v) => !v)}
-        onApiKeyInputChange={setApiKeyInput}
-        onSaveKey={() => void saveKey()}
-        onToggleCall={() => void (isConnected ? endCall() : startCall())}
         onClearTranscript={() => setTranscript([])}
-        onToggleAutoSend={setAutoSendToTerminal}
-        onToggleAutoSpeak={setAutoSpeakPiResponse}
       />
 
       {/* Transcript Log */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
-        {transcript.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-4">
-            <Mic className="size-8 stroke-[1.5] mb-2 opacity-50" />
-            <p className="font-medium text-foreground mb-1">Google Voice Standby</p>
-            <p className="text-[11px] leading-relaxed max-w-[220px]">
-              Klik tombol di atas untuk standby. Begitu Anda bicara, suara akan ditranskrip dan
-              langsung ditulis ke terminal Pi CLI. Respon Pi akan otomatis dibacakan kembali dengan
-              suara Google.
-            </p>
-          </div>
-        ) : (
-          transcript.map((item) => (
-            <VoiceCallBubble
-              key={item.id}
-              item={item}
-              onResendToPty={dispatchToTerminal}
-              onSpeakText={speakWithGemini}
-            />
-          ))
-        )}
-      </div>
-
-      {/* Manual Input Footer */}
-      <div className="border-t border-border p-2 bg-card">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            handleSendManual()
-          }}
-          className="flex gap-1.5"
-        >
-          <Input
-            placeholder="Ketik prompt atau bicara…"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            className="h-8 text-xs flex-1"
+        {transcript.map((item) => (
+          <VoiceCallBubble
+            key={item.id}
+            item={item}
+            onResendToPty={dispatchToTerminal}
+            onSpeakText={speakWithGemini}
           />
-          <Button type="submit" size="sm" className="h-8 px-2.5" disabled={!inputText.trim()}>
-            <Send className="size-3.5" />
-          </Button>
-        </form>
+        ))}
       </div>
     </div>
   )

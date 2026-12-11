@@ -56,7 +56,7 @@ export function VoiceCallBubble({ item, onResendToPty, onSpeakText }: Props): Re
           </span>
           <span className="text-muted-foreground font-normal">{item.timestamp}</span>
         </div>
-        <p className="text-xs leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto font-mono text-[11px] bg-background/50 rounded-lg p-2">
+        <p className="text-xs leading-relaxed whitespace-pre-wrap max-h-[150px] overflow-y-auto font-mono text-[11px] bg-background/50 rounded-lg p-2">
           {item.text}
         </p>
         {onSpeakText && (

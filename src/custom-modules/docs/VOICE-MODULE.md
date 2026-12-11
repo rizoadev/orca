@@ -55,9 +55,17 @@ src/custom-modules/voice/
 │   │   └── mic-worklet.mjs                ← AudioWorklet 16kHz linear resampling + VAD
 │   ├── hooks/
 │   │   ├── use-voice-mic.ts               ← Hook mikrofon hands-free
-│   │   └── use-audio-playback.ts          ← Web Audio gapless player untuk suara Gemini
-│   └── components/right-sidebar/
-│       └── VoiceCallPanel.tsx             ← UI panel: visualizer, toggle standby, auto-send Pi, transcript
+│   │   ├── use-audio-playback.ts          ← Web Audio gapless player untuk suara Gemini
+│   │   └── use-pi-terminal-watcher.ts     ← Deteksi selesai-nya respon Pi CLI di terminal
+│   └── components/
+│       ├── right-sidebar/
+│       │   └── VoiceCallPanel.tsx         ← UI panel: visualizer, toggle standby, auto-send Pi, transcript
+│       ├── live-call/                     ← Live Call (composer + bot comment box), lihat di bawah
+│       │   ├── live-call-composer-controls.tsx
+│       │   ├── voice-chat-relay-context.ts
+│       │   └── use-voice-chat-relay.ts
+│       └── settings/
+│           └── gemini-api-key-row.tsx     ← Row setting API key di Accounts → Gemini
 └── shared/
     └── (types shared via src/shared/voice-call-types.ts)
 ```
@@ -75,6 +83,53 @@ Semua touch points dijaga agar minimal dan otomatis diinjeksi via `./src/custom-
 5. **`src/custom-modules/custom-right-sidebar-tabs.ts`**: Tambahkan ID `'voice'` ke custom sidebar tabs.
 6. **`src/custom-modules/custom-activity-items.ts`**: Tambahkan item `'voice'` dengan icon `Mic`.
 7. **`src/custom-modules/custom-panel-content.tsx`**: Render lazy `<VoicePanel />` saat tab `'voice'` aktif.
+
+> 📌 Wiring live call kini di `lazy-speech-handlers.ts` (bukan `speech.ts`) — lihat bagian **Live Call** di bawah.
+
+---
+
+## Live Call (composer + bot boxes)
+
+Selain panel Right Sidebar (Pi Standby, disabled), modul voice kini punya mode **Live Call**: tombol phone di
+**native chat composer** dan di **kotak komentar bot** membuka panel voice call Gemini Live inline (lazy).
+`VoiceChatRelay` memungkinkan panel itu mengirim prompt yang diucapkan langsung ke sesi chat yang
+meng-host-nya (`transport.send`) — kalau tak ada relay, fallback ke terminal Pi CLI (pty).
+
+### Workflow
+
+```
+[Toggle phone di composer / bot comment box]
+       │
+       ▼ (lazy: custom-modules/voice/panel)
+[VoiceCallPanel — Gemini Live via registerVoiceCallHandlers() di lazy-speech-handlers.ts;
+ API key dari Settings → Accounts → Gemini]
+       │
+       ├─ user bicara → transkrip → relay.submitPrompt(text) → sesi host (chat/bot)
+       └─ Gemini audio → playback; Pi terminal watcher → ringkasan suara (optional)
+```
+
+### File yang pindah ke modul (dulu di core)
+
+```
+src/custom-modules/voice/renderer/src/components/
+├── live-call/
+│   ├── live-call-composer-controls.tsx   ← dari native-chat/composer/controls/NativeChatComposerLiveCall.tsx
+│   ├── voice-chat-relay-context.ts       ← dari native-chat/voice/voice-chat-relay-context.ts
+│   └── use-voice-chat-relay.ts           ← dari native-chat/voice/use-voice-chat-relay.ts
+└── settings/
+    └── gemini-api-key-row.tsx            ← dari inline GeminiApiKeyRow di accounts-pane-gemini-section.tsx
+```
+
+### Touch points core (section 16–23 `inject-custom-modules.sh`)
+
+1. `src/main/ipc/lazy-speech-handlers.ts` — import + `registerVoiceCallHandlers()`.
+2. `src/preload/api-types.ts` — `voiceCall?: VoiceCallApi`.
+3. `src/preload/index.ts` — `voiceCall: voiceCallBridge`.
+4. `…/composer/controls/NativeChatComposerActions.tsx` — import + toggle + panel di chat composer.
+5. `…/bots/items/BotItemCommentBox.tsx` — import + toggle + panel di bot comment box.
+6. `…/native-chat/NativeChatStructuredSession.tsx` — import + `VoiceChatRelayContext.Provider` wrap.
+7. `…/settings/accounts/providers/accounts-pane-gemini-section.tsx` — import + `<GeminiApiKeyRow t={t} />`.
+8. `src/renderer/src/i18n/locales/en.json` — `custom.voiceCall.*` (+ `geminiApiKey*` via localization sync).
 
 ---
 

@@ -88,6 +88,20 @@ echo "── voice (disabled — must stay commented out)"
 require_file src/shared/voice-call-types.ts
 grep_marker src/main/ipc/speech.ts voice
 
+echo "── live call (voice)"
+require_file src/custom-modules/voice/renderer/src/components/live-call/live-call-composer-controls.tsx
+require_file src/custom-modules/voice/renderer/src/components/live-call/voice-chat-relay-context.ts
+require_file src/custom-modules/voice/renderer/src/components/live-call/use-voice-chat-relay.ts
+require_file src/custom-modules/voice/renderer/src/components/settings/gemini-api-key-row.tsx
+grep_marker src/main/ipc/lazy-speech-handlers.ts registerVoiceCallHandlers
+grep_marker src/preload/api-types.ts 'voiceCall?: VoiceCallApi'
+grep_marker src/preload/index.ts 'voiceCall: voiceCallBridge'
+grep_marker src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx LiveCallToggleButton
+grep_marker src/renderer/src/components/bots/items/BotItemCommentBox.tsx LiveCallToggleButton
+grep_marker src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx VoiceChatRelayContext
+grep_marker src/renderer/src/components/settings/accounts/providers/accounts-pane-gemini-section.tsx GeminiApiKeyRow
+grep_marker src/renderer/src/i18n/locales/en.json '"voiceCall"'
+
 echo "── bots floating panel"
 require_file src/custom-modules/bots-floating/BotMenu.tsx
 require_file src/custom-modules/bots-floating/open-bot-in-floating-panel.ts

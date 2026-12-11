@@ -1,6 +1,6 @@
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
-import { memo, useContext } from 'react'
+import { memo, useContext, useState } from 'react'
 import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -21,6 +21,10 @@ import { NativeChatSessionOptionPickers } from '../../session/options/controls/N
 import type { NativeChatHarnessSwitchControl } from '../../session/options/structured/use-native-chat-harness-switch'
 import { NativeChatComposerPermissionPicker } from '../../session/options/controls/NativeChatPermissionModePicker'
 import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
+import {
+  LiveCallToggleButton,
+  LiveCallPanel
+} from '../../../../../../custom-modules/voice/renderer/src/components/live-call/live-call-composer-controls'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
@@ -117,6 +121,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
+  const [liveCallOpen, setLiveCallOpen] = useState(false)
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -274,6 +279,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         ]
       : [])
   ]
+  const liveCall = (
+    <LiveCallToggleButton open={liveCallOpen} onToggle={() => setLiveCallOpen((open) => !open)} />
+  )
   const right: NativeChatComposerControl[] = [
     {
       id: 'model',
@@ -298,6 +306,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         ]
       : []),
     { id: 'dictation', priority: 2, content: dictation },
+    { id: 'live-call', priority: 2, content: liveCall },
     ...(draftNotSaved
       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]
       : []),
@@ -357,11 +366,17 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     />
   )
   if (!saveReason) {
-    return toolbar
+    return (
+      <>
+        {liveCallOpen ? <LiveCallPanel /> : null}
+        {toolbar}
+      </>
+    )
   }
   // Its own line above the toolbar, ending at Save, so narrow columns never push Cancel aside.
   return (
     <>
+      {liveCallOpen ? <LiveCallPanel /> : null}
       <p id={saveReasonId} className="w-full text-right text-xs text-muted-foreground">
         {saveReason}
       </p>

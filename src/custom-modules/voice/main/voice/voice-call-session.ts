@@ -17,6 +17,8 @@ type VoiceSession = {
   settleTimer: NodeJS.Timeout | null
   busy: boolean
   lastError: string | null
+  lastFinalText: string | null
+  lastFinalAt: number
 }
 
 const sessions = new Map<string, VoiceSession>()
@@ -30,7 +32,11 @@ function buildSessionCallbacks(session: VoiceSession): GeminiLiveHandlers {
       if (!text) {
         return
       }
-      session.transcriptParts.push(text)
+      // Live API sends the transcript-so-far on every update: replace when cumulative,
+      // append only when the server ships true deltas.
+      const prev = session.transcriptParts.join(' ')
+      session.transcriptParts =
+        prev.length > 0 && text.startsWith(prev) ? [text] : [...session.transcriptParts, text]
       session.emit({ type: 'userTranscript', text })
       // Auto-reset settle timer on speech updates
       if (session.settleTimer) {
@@ -94,10 +100,16 @@ function finalizeUtterance(session: VoiceSession): void {
   session.settleTimer = null
   const text = session.transcriptParts.join(' ').replace(/\s+/g, ' ').trim()
   session.transcriptParts = []
-  if (text.length >= 2) {
-    // Emit finalized utterance! This triggers the auto-write to active Pi CLI terminal
-    session.emit({ type: 'userUtteranceFinal', text })
+  if (text.length < 2) {
+    return
   }
+  const now = Date.now()
+  if (session.lastFinalText === text && now - session.lastFinalAt < 6000) {
+    return
+  }
+  session.lastFinalText = text
+  session.lastFinalAt = now
+  session.emit({ type: 'userUtteranceFinal', text })
 }
 
 export function startVoiceCall(callId: string, args: VoiceCallStartArgs, emit: Emit): void {
@@ -123,6 +135,8 @@ export function startVoiceCall(callId: string, args: VoiceCallStartArgs, emit: E
     settleTimer: null,
     busy: false,
     lastError: null,
+    lastFinalText: null,
+    lastFinalAt: 0,
     client: null as unknown as GeminiLiveClient
   }
 
@@ -150,7 +164,6 @@ export function voiceCallSendText(callId: string, text: string): void {
   if (!trimmed) {
     return
   }
-  session.emit({ type: 'userUtteranceFinal', text: trimmed })
   session.client.sendText(trimmed)
 }
 

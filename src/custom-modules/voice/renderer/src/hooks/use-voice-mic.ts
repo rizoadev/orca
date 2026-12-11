@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import micWorkletUrl from '../voice/mic-worklet.mjs?url'
 
-export function useVoiceMic({ callId }: { callId: string | null }) {
+export function useVoiceMic({
+  callId,
+  gateRef
+}: {
+  callId: string | null
+  gateRef?: { current: boolean }
+}) {
   const [listening, setListening] = useState(false)
   const [level, setLevel] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -55,6 +61,9 @@ export function useVoiceMic({ callId }: { callId: string | null }) {
         if (d.kind === 'vumeter') {
           setLevel(Math.min(1, (d.level ?? 0) * 12))
         } else if (d.kind === 'audio' && d.data) {
+          if (gateRef && !gateRef.current) {
+            return
+          }
           window.api?.voiceCall?.sendAudioChunk(callId, d.data)
         } else if (d.kind === 'streamEnd') {
           window.api?.voiceCall?.sendAudioStreamEnd(callId)
@@ -74,7 +83,7 @@ export function useVoiceMic({ callId }: { callId: string | null }) {
       stop()
       setError('Mic tidak bisa diakses (cek izin mikrofon).')
     }
-  }, [callId, stop])
+  }, [callId, stop, gateRef])
 
   const toggle = useCallback((): void => {
     if (listeningRef.current) {

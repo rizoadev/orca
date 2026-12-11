@@ -133,3 +133,17 @@ Touch points: `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuC
 (one import line + one render line, §13), plus the sidebar id accepted in
 `src/shared/ui-chrome/ui-chrome-types.ts` (§15) and
 `src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts` (§14).
+
+## voice — Live Call (composer + bot comment boxes)
+
+`src/custom-modules/voice/` also powers the **Live Call** mode: a phone toggle in the native chat
+composer (`NativeChatComposerActions.tsx`) and in bot comment boxes (`BotItemCommentBox.tsx`) opens
+`VoiceCallPanel` inline (lazy via `voice/panel.tsx`). `VoiceChatRelay` (in `voice/renderer/src/
+components/live-call/`) lets the panel submit spoken prompts into the host chat session; without a
+relay it falls back to typing into the active Pi CLI terminal. Settings row (`GeminiApiKeyRow`,
+in `voice/renderer/src/components/settings/`) lives in the Gemini accounts section.
+
+Touch points: §39–§46 in `INJECTION-MAP.md` (injection sections 16–23) — `lazy-speech-handlers.ts`,
+`preload/api-types.ts`, `preload/index.ts`, the two composer surfaces, `NativeChatStructuredSession.tsx`
+(provider wrap, un-indented line inserts), `accounts-pane-gemini-section.tsx`, and `en.json`
+(`custom.voiceCall`). Internals: `VOICE-MODULE.md` → "Live Call" section.

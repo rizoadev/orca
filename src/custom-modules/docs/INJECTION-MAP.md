@@ -3,9 +3,9 @@
 Dokumen ini mencatat **tepat di mana dan apa** yang di-inject ke file upstream.
 Update dokumen ini setiap kali ada injection baru / setelah upstream pull.
 
-**Last verified:** setelah merge `upstream/main` @ 2026-11-28 (+328 commit; `pnpm tc` = 0 error;
-dev boot bersih tanpa `UNRESOLVED_IMPORT`; ratchet max-lines OK).
-Cek cepat setiap kali habis merge: `./src/custom-modules/verify-injections.sh` (exit 0 = semua utuh).
+**Last verified:** 2026-12-12 (live-call wiring dipindah ke `src/custom-modules/voice/`; touch point baru #39–#46 via
+section 16–23 `inject-custom-modules.sh`; round-trip test lolos). Cek cepat setiap kali habis merge:
+`./src/custom-modules/verify-injections.sh` (exit 0 = semua utuh).
 
 Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan edit upstream.
 
@@ -17,46 +17,54 @@ Legend: `(C)` = file custom yang kita buat di luar `src/custom-modules/`, bukan 
 
 ## Ringkasan Touch Point
 
-| #   | File Upstream (path post-merge)                                                                       | Modul            | Yang Di-inject                                                                                                  |
-| --- | ----------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1   | `src/renderer/src/components/tab-group/TabGroupSplitLayout.tsx`                                       | hero             | import + `<MainWindowHero worktreeId>`                                                                          |
-| 2   | `src/renderer/src/assets/main.css`                                                                    | hero + turso     | `@import` hero CSS + `@keyframes turso-toast-progress`                                                          |
-| 3   | `src/shared/cloudflare-relay-settings.ts` (C)                                                         | cloudflare       | file baru (kontrak setting)                                                                                     |
-| 4   | `src/shared/cloudflare-relay-status.ts` (C)                                                           | cloudflare       | file baru (payload status)                                                                                      |
-| 5   | `src/shared/settings/global-settings-base.ts`                                                         | cloudflare+turso | import + intersect `CloudflareRelaySettings` + `TursoSettings`                                                  |
-| 6   | `src/shared/settings/default-global-settings.ts`                                                      | turso            | default turso dihapus 2026-12-10 (byte-identical upstream; key optional + consumer pakai `?? ''`)               |
-| 7   | `src/preload/api/mobile/mobile-api.ts`                                                                | cloudflare       | import type + 3 method types                                                                                    |
-| 8   | `src/preload/api/mobile/mobile-bridge.ts`                                                             | cloudflare       | 3 `ipcRenderer.invoke`                                                                                          |
-| 9   | `src/main/ipc/mobile.ts`                                                                              | cloudflare       | import + `registerCloudflareRelayHandlers()`                                                                    |
-| 10  | `src/renderer/src/components/settings/mobile/MobilePane.tsx`                                          | cloudflare       | import + `<CloudflareRelaySection />`                                                                           |
-| 11  | `src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-button.tsx` | cloudflare       | import + `<CloudflareRuntimeHint />`                                                                            |
-| 12  | `src/renderer/src/components/status-bar/StatusBarSurface.tsx`                                         | cloudflare       | import + `<CloudflareRelayStatusSegment />` + dev badge                                                         |
-| 13  | `src/shared/ui-chrome/ui-chrome-types.ts`                                                             | right-sidebar    | union `'issues'`, `'voice'`, `'orchestration'` + list `STATIC_RIGHT_SIDEBAR_TABS` (source of truth)             |
-| 14  | `src/shared/rpc-contract/client-ui/client-ui-params.ts`                                               | right-sidebar    | import `STATIC_RIGHT_SIDEBAR_TABS` + validasi `RightSidebarTabParam` (tak ada literal)                          |
-| 15  | `src/shared/types.ts` (C)                                                                             | issues           | barrel re-export stabil (import site)                                                                           |
-| 16  | `src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts`                                  | right-sidebar    | whitelist `'issues'`, `'voice'` + re-export `ActiveRightSidebarTab`                                             |
-| 17  | `src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-activity-items.ts`          | right-sidebar    | import + `...getCustomActivityItems()`                                                                          |
-| 18  | `src/renderer/src/components/right-sidebar/right-sidebar-panel-content.tsx`                           | right-sidebar    | import + `<CustomPanelContent />`                                                                               |
-| 19  | `src/renderer/src/components/editor/EditorContent.tsx`                                                | issues           | import + `<IssueDetailsSurface />`                                                                              |
-| 20  | `src/main/ipc/source-control/gitlab.ts`                                                               | snippets(GitLab) | import + `registerGitLabSnippetHandlers()`                                                                      |
-| 21  | `src/preload/api/gitlab/gitlab-api.ts`                                                                | snippets(GitLab) | import type dari `custom-modules/snippets/shared/types`                                                         |
-| 22  | `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`                      | snippets+turso   | import + `<SnippetBlock>` (GitLab) + `<TursoSnippetBlock>`                                                      |
-| 23  | `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerBackgroundMenu.tsx`        | snippets+turso   | "Sync to GitLab" + "Sync to Turso"                                                                              |
-| 24  | `src/renderer/src/components/right-sidebar/file-explorer/panel/file-explorer-row-context-menu.tsx`    | snippets+turso   | "Sync to GitLab Snippet" + "Sync to Turso"                                                                      |
-| 25  | `src/shared/turso/turso-snippet-types.ts` (C)                                                         | turso            | file baru (kontrak tipe)                                                                                        |
-| 26  | `src/main/ipc/turso/turso-snippet-handlers.ts` (C)                                                    | turso            | file baru (IPC handlers)                                                                                        |
-| 27  | `src/main/ipc/register-core-handlers/register-core-handlers.ts` (+`.test.ts`)                         | turso            | import + `registerTursoSnippetHandlers()`                                                                       |
-| 28  | `src/preload/api/turso-bridge.ts` (C)                                                                 | turso            | file baru (bridge invoke)                                                                                       |
-| 29  | `src/preload/api-types.ts`                                                                            | turso            | import type + field `turso` (opsi `got`) di `PreloadApi`                                                        |
-| 30  | `src/preload/index.ts`                                                                                | turso            | import + `turso: tursoApi`                                                                                      |
-| 31  | `src/renderer/src/components/integrations/turso-integration-card.tsx` (C)                             | turso            | file baru (Settings UI)                                                                                         |
-| 32  | `src/renderer/src/components/settings/integrations/IntegrationsPane.tsx`                              | turso            | import + `<TursoIntegrationCard />`                                                                             |
-| 33  | `src/shared/voice-call-types.ts` (C)                                                                  | voice (DISABLED) | file baru (kontrak tipe) — masih ada                                                                            |
-| 34  | `src/main/ipc/speech.ts`                                                                              | voice (DISABLED) | import + call dikomentari                                                                                       |
-| 35  | `config/scripts/localization/catalog-validation/localization-surfaces.mjs`                            | i18n             | root `src/custom-modules` di `sourceRoots` desktop (tanpa ini key custom tak masuk `en.json`)                   |
-| 36  | `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx`                         | bots-floating    | import + `{… ? <BotMenu surface={newTabMenuSurface} /> : null}` (satu baris, ≤100 kolom)                        |
-| 37  | `src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts`                                  | bots-sidebar     | `export type { ActiveRightSidebarTab }` + `tab === 'issues'`/`'voice'`/`'bots'` di `normalizeRightSidebarRoute` |
-| 38  | `src/shared/ui-chrome/ui-chrome-types.ts`                                                             | sidebar tabs     | `'issues'`, `'voice'`, `'orchestration'`, `'bots'` di `STATIC_RIGHT_SIDEBAR_TABS`                               |
+| #   | File Upstream (path post-merge)                                                                       | Modul             | Yang Di-inject                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | `src/renderer/src/components/tab-group/TabGroupSplitLayout.tsx`                                       | hero              | import + `<MainWindowHero worktreeId>`                                                                            |
+| 2   | `src/renderer/src/assets/main.css`                                                                    | hero + turso      | `@import` hero CSS + `@keyframes turso-toast-progress`                                                            |
+| 3   | `src/shared/cloudflare-relay-settings.ts` (C)                                                         | cloudflare        | file baru (kontrak setting)                                                                                       |
+| 4   | `src/shared/cloudflare-relay-status.ts` (C)                                                           | cloudflare        | file baru (payload status)                                                                                        |
+| 5   | `src/shared/settings/global-settings-base.ts`                                                         | cloudflare+turso  | import + intersect `CloudflareRelaySettings` + `TursoSettings`                                                    |
+| 6   | `src/shared/settings/default-global-settings.ts`                                                      | turso             | default turso dihapus 2026-12-10 (byte-identical upstream; key optional + consumer pakai `?? ''`)                 |
+| 7   | `src/preload/api/mobile/mobile-api.ts`                                                                | cloudflare        | import type + 3 method types                                                                                      |
+| 8   | `src/preload/api/mobile/mobile-bridge.ts`                                                             | cloudflare        | 3 `ipcRenderer.invoke`                                                                                            |
+| 9   | `src/main/ipc/mobile.ts`                                                                              | cloudflare        | import + `registerCloudflareRelayHandlers()`                                                                      |
+| 10  | `src/renderer/src/components/settings/mobile/MobilePane.tsx`                                          | cloudflare        | import + `<CloudflareRelaySection />`                                                                             |
+| 11  | `src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-button.tsx` | cloudflare        | import + `<CloudflareRuntimeHint />`                                                                              |
+| 12  | `src/renderer/src/components/status-bar/StatusBarSurface.tsx`                                         | cloudflare        | import + `<CloudflareRelayStatusSegment />` + dev badge                                                           |
+| 13  | `src/shared/ui-chrome/ui-chrome-types.ts`                                                             | right-sidebar     | union `'issues'`, `'voice'`, `'orchestration'` + list `STATIC_RIGHT_SIDEBAR_TABS` (source of truth)               |
+| 14  | `src/shared/rpc-contract/client-ui/client-ui-params.ts`                                               | right-sidebar     | import `STATIC_RIGHT_SIDEBAR_TABS` + validasi `RightSidebarTabParam` (tak ada literal)                            |
+| 15  | `src/shared/types.ts` (C)                                                                             | issues            | barrel re-export stabil (import site)                                                                             |
+| 16  | `src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts`                                  | right-sidebar     | whitelist `'issues'`, `'voice'` + re-export `ActiveRightSidebarTab`                                               |
+| 17  | `src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-activity-items.ts`          | right-sidebar     | import + `...getCustomActivityItems()`                                                                            |
+| 18  | `src/renderer/src/components/right-sidebar/right-sidebar-panel-content.tsx`                           | right-sidebar     | import + `<CustomPanelContent />`                                                                                 |
+| 19  | `src/renderer/src/components/editor/EditorContent.tsx`                                                | issues            | import + `<IssueDetailsSurface />`                                                                                |
+| 20  | `src/main/ipc/source-control/gitlab.ts`                                                               | snippets(GitLab)  | import + `registerGitLabSnippetHandlers()`                                                                        |
+| 21  | `src/preload/api/gitlab/gitlab-api.ts`                                                                | snippets(GitLab)  | import type dari `custom-modules/snippets/shared/types`                                                           |
+| 22  | `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`                      | snippets+turso    | import + `<SnippetBlock>` (GitLab) + `<TursoSnippetBlock>`                                                        |
+| 23  | `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerBackgroundMenu.tsx`        | snippets+turso    | "Sync to GitLab" + "Sync to Turso"                                                                                |
+| 24  | `src/renderer/src/components/right-sidebar/file-explorer/panel/file-explorer-row-context-menu.tsx`    | snippets+turso    | "Sync to GitLab Snippet" + "Sync to Turso"                                                                        |
+| 25  | `src/shared/turso/turso-snippet-types.ts` (C)                                                         | turso             | file baru (kontrak tipe)                                                                                          |
+| 26  | `src/main/ipc/turso/turso-snippet-handlers.ts` (C)                                                    | turso             | file baru (IPC handlers)                                                                                          |
+| 27  | `src/main/ipc/register-core-handlers/register-core-handlers.ts` (+`.test.ts`)                         | turso             | import + `registerTursoSnippetHandlers()`                                                                         |
+| 28  | `src/preload/api/turso-bridge.ts` (C)                                                                 | turso             | file baru (bridge invoke)                                                                                         |
+| 29  | `src/preload/api-types.ts`                                                                            | turso             | import type + field `turso` (opsi `got`) di `PreloadApi`                                                          |
+| 30  | `src/preload/index.ts`                                                                                | turso             | import + `turso: tursoApi`                                                                                        |
+| 31  | `src/renderer/src/components/integrations/turso-integration-card.tsx` (C)                             | turso             | file baru (Settings UI)                                                                                           |
+| 32  | `src/renderer/src/components/settings/integrations/IntegrationsPane.tsx`                              | turso             | import + `<TursoIntegrationCard />`                                                                               |
+| 33  | `src/shared/voice-call-types.ts` (C)                                                                  | voice (DISABLED)  | file baru (kontrak tipe) — masih ada                                                                              |
+| 34  | `src/main/ipc/speech.ts`                                                                              | voice (DISABLED)  | import + call dikomentari                                                                                         |
+| 35  | `config/scripts/localization/catalog-validation/localization-surfaces.mjs`                            | i18n              | root `src/custom-modules` di `sourceRoots` desktop (tanpa ini key custom tak masuk `en.json`)                     |
+| 36  | `src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx`                         | bots-floating     | import + `{… ? <BotMenu surface={newTabMenuSurface} /> : null}` (satu baris, ≤100 kolom)                          |
+| 37  | `src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts`                                  | bots-sidebar      | `export type { ActiveRightSidebarTab }` + `tab === 'issues'`/`'voice'`/`'bots'` di `normalizeRightSidebarRoute`   |
+| 38  | `src/shared/ui-chrome/ui-chrome-types.ts`                                                             | sidebar tabs      | `'issues'`, `'voice'`, `'orchestration'`, `'bots'` di `STATIC_RIGHT_SIDEBAR_TABS`                                 |
+| 39  | `src/main/ipc/lazy-speech-handlers.ts`                                                                | voice (live call) | import + `registerVoiceCallHandlers()` (handler harus live sebelum speech module load)                            |
+| 40  | `src/preload/api-types.ts`                                                                            | voice (live call) | import type `VoiceCallApi` + field `voiceCall?: VoiceCallApi` di `PreloadApi`                                     |
+| 41  | `src/preload/index.ts`                                                                                | voice (live call) | import `voiceCallBridge` + `voiceCall: voiceCallBridge` di api object                                             |
+| 42  | `src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx`             | voice (live call) | import + toggle live-call + control `'live-call'` + render `<LiveCallPanel />` di chat composer                   |
+| 43  | `src/renderer/src/components/bots/items/BotItemCommentBox.tsx`                                        | voice (live call) | import + `liveCallOpen` state + `<LiveCallPanel />` + toggle di kotak komentar bot                                |
+| 44  | `src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx`                             | voice (live call) | import + `const voiceChatRelay = …` + wrap `<VoiceChatRelayContext.Provider>` (un-indented, minimal line inserts) |
+| 45  | `src/renderer/src/components/settings/accounts/providers/accounts-pane-gemini-section.tsx`            | voice (live call) | import + `<GeminiApiKeyRow t={t} />` (komponennya di module)                                                      |
+| 46  | `src/renderer/src/i18n/locales/en.json`                                                               | voice (live call) | blok `custom.voiceCall` (4 key); `auto…AccountsPane.geminiApiKey*` via `pnpm sync:localization-catalog`           |
 
 ---
 
@@ -156,6 +164,27 @@ pakai `?.… ?? ''`, jadi default kosong redundant + bikin file kena ratchet max
 **33. `shared/voice-call-types.ts` (C)** masih ada. **34. `main/ipc/speech.ts`** import + call dikomentari.
 Panel & activity item juga dikomentari di `custom-panel-content.tsx`, `custom-activity-items.ts`,
 `custom-right-sidebar-tabs.ts`. **Jangan re-enable** kecuali diminta.
+
+> 📌 Section #10/#11 lama (voice di `preload/*` + `main/ipc/speech.ts`) SUPERSEDED oleh live-call
+> (section 16–23) — wiring sekarang di `lazy-speech-handlers.ts`, bukan `speech.ts`.
+
+### Live Call (voice) — composer & kotak komentar bot
+
+**39. `main/ipc/lazy-speech-handlers.ts`** — `registerVoiceCallHandlers()` di awal
+`registerLazySpeechHandlers()` (channel voice harus live saat startup, sebelum speech module lazy-load).
+**40. `preload/api-types.ts`** — `voiceCall?: VoiceCallApi` (guard di use site).
+**41. `preload/index.ts`** — `voiceCall: voiceCallBridge`.
+**42. `NativeChatComposerActions.tsx`** — toggle phone + `<LiveCallPanel />` (lazy ke
+`custom-modules/voice/panel`) di composer native chat.
+**43. `BotItemCommentBox.tsx`** — toggle phone + panel di kotak komentar bot.
+**44. `NativeChatStructuredSession.tsx`** — `VoiceChatRelayContext` provider wrap (baris inject
+tanpa re-indent tree; `oxfmt` boleh me-re-indent setelah merge — round-trip diff whitespace OK).
+File ini juga dapat header `/* eslint-disable max-lines */` (ratchet > 400 baris setelah wrap).
+**45. `accounts-pane-gemini-section.tsx`** — `<GeminiApiKeyRow t={t} />` dari module.
+**46. `en.json`** — `custom.voiceCall.{close,open,loading,chatPromptSent}` +
+`auto.components.settings.AccountsPane.geminiApiKey{Title,Description}` (hasil `sync:localization-catalog`).
+
+Semua logika hidup di `src/custom-modules/voice/` — lihat `VOICE-MODULE.md` bagian "Live Call".
 
 ---
 
