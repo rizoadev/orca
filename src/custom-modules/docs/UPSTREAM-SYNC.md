@@ -37,6 +37,12 @@ grep -c 'custom-modules/hero' src/renderer/src/assets/main.css
 ./src/custom-modules/inject-custom-modules.sh
 #     This re-adds our lines idempotently. Safe to run even if already present.
 
+# 3c. Re-add the fork's max-lines baseline line if the merge dropped it:
+grep -q 'NativeChatStructuredSession.tsx' config/max-lines-baseline.txt || \
+  echo 'inline src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx' >> config/max-lines-baseline.txt
+#     Fork-only file: upstream's copy never contains our line, and the live-call
+#     Provider wrap (inject section 21) relies on it passing the max-lines ratchet.
+
 # 4. Build and test
 pnpm run build:electron-vite
 ```
