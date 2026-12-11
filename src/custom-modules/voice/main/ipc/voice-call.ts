@@ -2,7 +2,8 @@ import { ipcMain, type WebContents } from 'electron'
 import type {
   VoiceCallEvent,
   VoiceCallKeyStatus,
-  VoiceCallStartArgs
+  VoiceCallStartArgs,
+  VoicePrefs
 } from '../../../../shared/voice-call-types'
 import {
   clearGeminiApiKey,
@@ -18,6 +19,7 @@ import {
   voiceCallSendText,
   voiceCallStop
 } from '../voice/voice-call-session'
+import { getVoicePrefs, saveVoicePrefs } from '../voice/voice-prefs-store'
 
 function emitToSender(sender: WebContents, event: VoiceCallEvent): void {
   if (sender.isDestroyed()) {
@@ -34,6 +36,8 @@ export function registerVoiceCallHandlers(): void {
   ipcMain.removeHandler('voiceCall:stop')
   ipcMain.removeHandler('voiceCall:close')
   ipcMain.removeHandler('voiceCall:sendText')
+  ipcMain.removeHandler('voiceCall:getVoicePrefs')
+  ipcMain.removeHandler('voiceCall:saveVoicePrefs')
 
   ipcMain.handle('voiceCall:getKeyStatus', (): VoiceCallKeyStatus => {
     const configured = hasGeminiApiKey()
@@ -92,6 +96,12 @@ export function registerVoiceCallHandlers(): void {
       return
     }
     voiceCallSendText(callId, text)
+  })
+
+  ipcMain.handle('voiceCall:getVoicePrefs', (): VoicePrefs => getVoicePrefs())
+
+  ipcMain.handle('voiceCall:saveVoicePrefs', (_event, prefs: VoicePrefs) => {
+    saveVoicePrefs(prefs ?? {})
   })
 
   // Fast-path one-way sends for streaming mic PCM audio

@@ -2,7 +2,8 @@ import { ipcRenderer } from 'electron'
 import type {
   VoiceCallApi,
   VoiceCallEvent,
-  VoiceCallStartArgs
+  VoiceCallStartArgs,
+  VoicePrefs
 } from '../../shared/voice-call-types'
 
 export const voiceCallBridge: VoiceCallApi = {
@@ -18,6 +19,8 @@ export const voiceCallBridge: VoiceCallApi = {
   sendAudioChunk: (callId: string, base64: string) =>
     ipcRenderer.send('voiceCall:audioChunk', callId, base64),
   sendAudioStreamEnd: (callId: string) => ipcRenderer.send('voiceCall:audioStreamEnd', callId),
+  getVoicePrefs: () => ipcRenderer.invoke('voiceCall:getVoicePrefs'),
+  saveVoicePrefs: (prefs: VoicePrefs) => ipcRenderer.invoke('voiceCall:saveVoicePrefs', prefs),
   onEvent: (handler: (event: VoiceCallEvent) => void) => {
     const listener = (_event: unknown, data: VoiceCallEvent) => handler(data)
     ipcRenderer.on('voiceCall:event', listener)

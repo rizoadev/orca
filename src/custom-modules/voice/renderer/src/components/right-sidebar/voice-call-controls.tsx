@@ -1,6 +1,17 @@
 import React from 'react'
 import { Mic, MicOff, Trash2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
+import { useTranslate } from '@/i18n/use-translate'
+import { VOICE_AGENT_PRESETS, VOICE_CUSTOM_AGENT_ID } from '../live-call/voice-agent-presets'
 import type { VoiceCallStatus } from '../../../../../../shared/voice-call-types'
 
 type ControlsProps = {
@@ -11,6 +22,13 @@ type ControlsProps = {
   hasTranscript: boolean
   errorMessage?: string | null
   onClearTranscript: () => void
+  agentId: string
+  customVoice: string
+  speechRate: number
+  onAgentChange: (agentId: string) => void
+  onCustomVoiceChange: (value: string) => void
+  onCustomVoiceBlur: () => void
+  onSpeechRateChange: (rate: number) => void
 }
 
 export function VoiceCallControls({
@@ -20,8 +38,16 @@ export function VoiceCallControls({
   micLevel,
   hasTranscript,
   errorMessage,
-  onClearTranscript
+  onClearTranscript,
+  agentId,
+  customVoice,
+  speechRate,
+  onAgentChange,
+  onCustomVoiceChange,
+  onCustomVoiceBlur,
+  onSpeechRateChange
 }: ControlsProps): React.JSX.Element {
+  const t = useTranslate()
   return (
     <>
       {/* Header */}
@@ -52,6 +78,62 @@ export function VoiceCallControls({
           <p className="text-[11px] leading-relaxed opacity-90">{errorMessage}</p>
         </div>
       )}
+
+      {/* Voice agent, custom voice & tempo */}
+      <div className="border-b border-border p-3 space-y-2 bg-muted/10">
+        <div className="flex items-center gap-2">
+          <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
+            {t('custom.voiceAgent.agent', 'Agent Suara')}
+          </label>
+          <Select value={agentId} onValueChange={onAgentChange}>
+            <SelectTrigger className="h-7 flex-1 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VOICE_AGENT_PRESETS.map((preset) => (
+                <SelectItem key={preset.id} value={preset.id}>
+                  {preset.label}
+                </SelectItem>
+              ))}
+              <SelectItem value={VOICE_CUSTOM_AGENT_ID}>
+                {t('custom.voiceAgent.custom', 'Kustom')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {agentId === VOICE_CUSTOM_AGENT_ID && (
+          <div className="flex items-center gap-2">
+            <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
+              {t('custom.voiceAgent.customVoice', 'Nama Voice')}
+            </label>
+            <Input
+              value={customVoice}
+              onChange={(event) => onCustomVoiceChange(event.target.value)}
+              onBlur={onCustomVoiceBlur}
+              placeholder="mis. Zephyr, Kore, Charon…"
+              className="h-7 flex-1 text-xs"
+            />
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
+            {t('custom.voiceAgent.tempo', 'Tempo')}
+          </label>
+          <Slider
+            value={[speechRate]}
+            min={0.5}
+            max={2}
+            step={0.1}
+            onValueChange={(values) => onSpeechRateChange(values[0] ?? 1)}
+            className="flex-1"
+          />
+          <span className="w-8 shrink-0 text-right text-[11px] text-muted-foreground">
+            {speechRate.toFixed(1)}×
+          </span>
+        </div>
+      </div>
 
       {/* Standby Buttons & VU */}
       <div className="border-b border-border p-3 space-y-3 bg-muted/20">

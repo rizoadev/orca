@@ -33936,8 +33936,14 @@
     "voiceCall": {
       "close": "Tutup Live Call",
       "open": "Buka Live Call",
-      "loading": "Memuat Live Call…",
-      "chatPromptSent": "Prompt dikirim ke chat"
+      "loading": "Memuat Live Call…"
+    },
+    "voiceAgent": {
+      "agent": "Agent Suara",
+      "custom": "Kustom",
+      "customVoice": "Nama Voice",
+      "tempo": "Tempo",
+      "processedSent": "Hasil proses dikirim ke chat"
     }
   },
   "hosts": {

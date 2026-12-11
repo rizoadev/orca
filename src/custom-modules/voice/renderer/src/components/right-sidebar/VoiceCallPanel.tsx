@@ -8,7 +8,16 @@ import { useVoiceMic } from '../../hooks/use-voice-mic'
 import { usePiTerminalWatcher } from '../../hooks/use-pi-terminal-watcher'
 import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
 import { VoiceCallControls } from './voice-call-controls'
-import type { VoiceCallEvent, VoiceCallStatus } from '../../../../../../shared/voice-call-types'
+import {
+  VOICE_CUSTOM_AGENT_ID,
+  extractProcessedRelayText,
+  resolveVoiceAgent
+} from '../live-call/voice-agent-presets'
+import type {
+  VoiceCallEvent,
+  VoiceCallStatus,
+  VoicePrefs
+} from '../../../../../../shared/voice-call-types'
 
 export function VoiceCallPanel(): React.JSX.Element {
   const [callId, setCallId] = useState<string | null>(null)
@@ -17,6 +26,11 @@ export function VoiceCallPanel(): React.JSX.Element {
   const [autoSendToTerminal] = useState(true)
   const [autoSpeakPiResponse] = useState(true)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
+  const [agentId, setAgentId] = useState('leda')
+  const [customVoice, setCustomVoice] = useState('')
+  const [speechRate, setSpeechRate] = useState(1)
+  const prefsLoadedRef = useRef(false)
+  const lastAgentTextRef = useRef<string | null>(null)
 
   const activeTabId = useAppStore((s) => s.activeTabId)
   const activePtyId = useAppStore((s) =>
@@ -25,7 +39,7 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const micGateRef = useRef(true)
 
-  const { enqueue: playAudio, stop: stopAudio } = useAudioPlayback(1)
+  const { enqueue: playAudio, stop: stopAudio } = useAudioPlayback(speechRate)
   const {
     listening: micListening,
     level: micLevel,
@@ -180,9 +194,21 @@ export function VoiceCallPanel(): React.JSX.Element {
           }
           lastUtteranceRef.current = { text: event.text, at: now }
           if (relay) {
-            const ok = relay.submitPrompt(event.text)
-            armedRef.current = ok !== false
-            toast.success(t('custom.voiceCall.chatPromptSent', 'Prompt dikirim ke chat'))
+            // The raw utterance is never queued as-is; only the agent's processed result
+            // is relayed to the host chat (see the turnComplete branch below).
+            setTranscript((prev) => [
+              ...prev,
+              {
+                id: `user-${Date.now()}`,
+                role: 'user',
+                text: event.text,
+                timestamp: new Date().toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit'
+                })
+              }
+            ])
           } else {
             const sent = autoSendRef.current ? dispatchToTerminal(event.text) : false
             if (sent) {
@@ -209,6 +235,10 @@ export function VoiceCallPanel(): React.JSX.Element {
         }
 
         case 'agentTranscript':
+          if (event.text) {
+            // Live API transcripts are cumulative; the newest event holds the full reply so far.
+            lastAgentTextRef.current = event.text
+          }
           setTranscript((prev) => {
             const last = prev.at(-1)
             if (last && last.role === 'gemini') {
@@ -232,9 +262,18 @@ export function VoiceCallPanel(): React.JSX.Element {
           playAudio(event.data, event.sampleRate)
           break
 
-        case 'turnComplete':
+        case 'turnComplete': {
           micGateRef.current = true
+          const agentText = lastAgentTextRef.current ?? ''
+          lastAgentTextRef.current = null
+          const processed = extractProcessedRelayText(agentText)
+          if (processed && relay) {
+            const ok = relay.submitPrompt(processed)
+            armedRef.current = ok !== false
+            toast.success(t('custom.voiceAgent.processedSent', 'Hasil proses dikirim ke chat'))
+          }
           break
+        }
       }
     })
 
@@ -246,7 +285,13 @@ export function VoiceCallPanel(): React.JSX.Element {
   const statusRef = useRef<VoiceCallStatus>(status)
   statusRef.current = status
 
-  const startCall = async (): Promise<void> => {
+  const persistPrefs = (prefs: VoicePrefs): void => {
+    if (prefsLoadedRef.current) {
+      void window.api?.voiceCall?.saveVoicePrefs?.(prefs)
+    }
+  }
+
+  const startCall = async (options?: { agentId?: string; customVoice?: string }): Promise<void> => {
     try {
       const res = await window.api?.voiceCall?.getKeyStatus()
       if (!res?.gemini) {
@@ -261,21 +306,85 @@ export function VoiceCallPanel(): React.JSX.Element {
       toast.error('Voice call IPC tidak tersedia di build ini.')
       return
     }
+    const resolved = resolveVoiceAgent({
+      agentId: options?.agentId ?? agentId,
+      customVoice: options?.customVoice ?? customVoice
+    })
     const newId = `voice-${Math.random().toString(36).slice(2, 9)}`
     setCallId(newId)
     setStatus('connecting')
     setErrorMessage(null)
     try {
-      await window.api?.voiceCall?.start(newId)
+      await window.api?.voiceCall?.start(newId, {
+        voice: resolved.voice,
+        systemInstruction: resolved.systemInstruction
+      })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal memulai koneksi voice')
       setStatus('idle')
     }
   }
 
+  const restartCall = async (options: { agentId: string; customVoice: string }): Promise<void> => {
+    const id = callIdRef.current
+    if (id) {
+      stopMic()
+      stopAudio()
+      micGateRef.current = true
+      void window.api?.voiceCall?.close(id)
+    }
+    await startCall(options)
+  }
+
+  const handleAgentChange = (nextAgentId: string): void => {
+    setAgentId(nextAgentId)
+    persistPrefs({ agentId: nextAgentId, customVoice, speechRate })
+    void restartCall({ agentId: nextAgentId, customVoice })
+  }
+
+  const handleCustomVoiceChange = (value: string): void => {
+    setCustomVoice(value)
+    persistPrefs({ agentId, customVoice: value, speechRate })
+  }
+
+  const handleCustomVoiceBlur = (): void => {
+    if (agentId === VOICE_CUSTOM_AGENT_ID && callIdRef.current) {
+      void restartCall({ agentId, customVoice })
+    }
+  }
+
+  const handleSpeechRateChange = (value: number): void => {
+    setSpeechRate(value)
+    persistPrefs({ agentId, customVoice, speechRate: value })
+  }
+
   useEffect(() => {
-    void startCall()
+    let cancelled = false
+    const boot = async (): Promise<void> => {
+      let prefs: VoicePrefs
+      try {
+        prefs = (await window.api?.voiceCall?.getVoicePrefs()) ?? {}
+      } catch {
+        prefs = {}
+      }
+      if (cancelled) {
+        return
+      }
+      if (prefs.agentId) {
+        setAgentId(prefs.agentId)
+      }
+      if (prefs.customVoice) {
+        setCustomVoice(prefs.customVoice)
+      }
+      if (prefs.speechRate) {
+        setSpeechRate(prefs.speechRate)
+      }
+      prefsLoadedRef.current = true
+      void startCall({ agentId: prefs.agentId, customVoice: prefs.customVoice })
+    }
+    void boot()
     return () => {
+      cancelled = true
       const id = callIdRef.current
       if (id) {
         stopMic()
@@ -298,6 +407,13 @@ export function VoiceCallPanel(): React.JSX.Element {
         hasTranscript={transcript.length > 0}
         errorMessage={errorMessage}
         onClearTranscript={() => setTranscript([])}
+        agentId={agentId}
+        customVoice={customVoice}
+        speechRate={speechRate}
+        onAgentChange={handleAgentChange}
+        onCustomVoiceChange={handleCustomVoiceChange}
+        onCustomVoiceBlur={handleCustomVoiceBlur}
+        onSpeechRateChange={handleSpeechRateChange}
       />
 
       {/* Transcript Log */}

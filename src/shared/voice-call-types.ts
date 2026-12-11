@@ -16,6 +16,13 @@ export type VoiceCallStartArgs = {
   systemInstruction?: string
 }
 
+/** Voice module UI prefs, persisted by the main process (~/.orca/voice-prefs.json). */
+export type VoicePrefs = {
+  agentId?: string
+  customVoice?: string
+  speechRate?: number
+}
+
 export type VoiceCallKeyStatus = {
   gemini: boolean
   maskedKey?: string
@@ -45,4 +52,6 @@ export type VoiceCallApi = {
   sendAudioChunk: (callId: string, base64: string) => void
   sendAudioStreamEnd: (callId: string) => void
   onEvent: (handler: (event: VoiceCallEvent) => void) => () => void
+  getVoicePrefs: () => Promise<VoicePrefs>
+  saveVoicePrefs: (prefs: VoicePrefs) => Promise<void>
 }

@@ -164,3 +164,57 @@ Model Live lain: `ai.google.dev/gemini-api/docs/models`. `gemini-live-client.ts`
 Catatan untuk `gemini-3.8-live`: `thinkingLevel` tidak didukung — jangan ditambahkan ke setup. Model transcribe-only punya batas sesi 10 menit, model conversational tidak.
 
 Jika Google menolak koneksi dengan kode `1008` dan menyebut model tidak ditemukan, model default sudah tidak aktif lagi — ganti lewat `GEMINI_LIVE_MODEL`.
+
+---
+
+## Voice Agent Switching (preset, tempo, processed-relay)
+
+### Preset Agent (`voice-agent-presets.ts`)
+
+Panel Live Call punya **agent switch** — preset data-driven di
+`src/custom-modules/voice/renderer/src/components/live-call/voice-agent-presets.ts`
+(menambah agent baru = tambah satu entry):
+
+| id               | label          | voiceName (Gemini prebuilt) | Persona                                |
+| ---------------- | -------------- | --------------------------- | -------------------------------------- |
+| `leda` (default) | Leda           | `Leda`                      | Manager IT santai, Bahasa Indonesia    |
+| `fenne`          | Fenrir (fenne) | `Fenrir`                    | Terse / to the point, Bahasa Indonesia |
+| `puck`           | Puck           | `Puck`                      | Neutral, English                       |
+| `custom`         | Kustom         | bebas (input)               | Nama prebuilt voice Gemini mana pun    |
+
+`voice` + `systemInstruction` preset dipilih diteruskan lewat args `start()`
+(`VoiceCallStartArgs`); fallback ke prefs tersimpan, lalu `Leda`.
+
+### Kontrak Processed-Result Relay
+
+Transkrip mentah ucapan pengguna **tidak pernah** masuk ke queue chat mentah. Hanya
+**hasil olahan voice agent** yang dikirim ke sesi chat host: tiap `turnComplete`, panel
+mengambil transkrip agent terakhir (cumulative `outputTranscription`) dan mengekstrak teks
+setelah marker `RELAY` (`extractProcessedRelayText`). Kontraknya tertanam di
+`systemInstruction` tiap preset: jika ucapan pengguna berisi request actionable, agent
+memulai balasan dengan kata `RELAY` + SATU instruksi singkat berorientasi aksi dalam
+bahasa pengguna; jika tidak, agent menjawab small talk tanpa marker — dan panel
+**tidak mengirim apa-apa**.
+
+Pilihan agent/voice baru diterapkan dengan restart koneksi Gemini Live (close + start).
+
+### Tempo / Speech Rate (client-side)
+
+API Gemini Live `speechConfig` hanya mendukung `voiceName` + `language` — **tidak ada
+field rate**. Jadi tempo dikontrol di sisi klien: slider 0.5–2.0 (step 0.1, default 1.0)
+berlaku di `use-audio-playback.ts` lewat `AudioBufferSourceNode.playbackRate`.
+
+> ⚠️ **Caveat pitch-shift**: menaikkan `playbackRate` menaikkan pitch suara agent juga
+> (tanpa time-stretch). Rate 1.0–1.2 relatif aman; 1.5+ terdengar jelas lebih tinggi.
+
+### Persistensi Prefs (`voice-prefs-store.ts`)
+
+`{ agentId?, customVoice?, speechRate? }` disimpan di `~/.orca/voice-prefs.json`
+(plain JSON, mode 0600 — bukan secret; pola file mengikuti `gemini-api-key-store.ts`
+tapi tanpa safeStorage karena tidak ada nilai rahasia). IPC: `voiceCall:getVoicePrefs` /
+`voiceCall:saveVoicePrefs` di `main/ipc/voice-call.ts`, di-expose lewat
+`voice-call-bridge.ts` (`VoiceCallApi.getVoicePrefs/saveVoicePrefs`).
+
+> 📌 Feature ini **nol touch point upstream baru** — semua file fork-owned
+> (`src/shared/voice-call-types.ts`, `src/preload/api/voice-call-bridge.ts`,
+> `src/custom-modules/voice/**`), jadi tidak perlu baris baru di INJECTION-MAP / `inject-custom-modules.sh`.
