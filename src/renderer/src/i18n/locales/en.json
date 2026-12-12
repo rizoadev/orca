@@ -33953,7 +33953,7 @@
       "loading": "Memuat Live Call…"
     },
     "voiceAgent": {
-      "processedSent": "Hasil proses dikirim ke chat",
+      "processedSent": "Instruksi dikirim ke chat",
       "queued": "Instruksi diantrikan ke chat.",
       "noTarget": "Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.",
       "settings": {
@@ -33965,7 +33965,8 @@
         "label": "{{name}} · {{rate}}×",
         "tempo": "Tempo",
         "title": "Voice agent settings"
-      }
+      },
+      "sendFailed": "Instruksi gagal dikirim ke chat. Coba lagi."
     }
   },
   "hosts": {
