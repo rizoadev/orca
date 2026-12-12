@@ -1,3 +1,5 @@
+import type { JiraProjectReference } from '../../../../../../shared/jira/jira-project-reference'
+import type { JiraIssueType } from '../../../../../../shared/jira/jira-types'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,6 +18,7 @@ import { toast } from 'sonner'
 import type { RepoIssueProvider } from './repo-issue-provider'
 
 export type CreateIssueSubmitInput = {
+  issueTypeId?: string
   title: string
   body: string
 }
@@ -23,6 +26,7 @@ export type CreateIssueSubmitInput = {
 export function IssuesPanelCreateDialog({
   open,
   provider,
+  jiraBinding,
   repoLabel,
   repoPath,
   submitting,
@@ -30,13 +34,43 @@ export function IssuesPanelCreateDialog({
   onSubmit
 }: {
   open: boolean
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
+  jiraBinding: JiraProjectReference | null
   repoLabel: string
   repoPath: string | null
   submitting: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (input: CreateIssueSubmitInput) => Promise<void> | void
 }): React.JSX.Element {
+  const [issueTypes, setIssueTypes] = useState<JiraIssueType[]>([])
+  const [issueTypeId, setIssueTypeId] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    if (!open || provider !== 'jira') {
+      return
+    }
+    setIssueTypes([])
+    setIssueTypeId('')
+    if (jiraBinding) {
+      void window.api.jira
+        .listIssueTypes({ projectIdOrKey: jiraBinding.key, siteId: jiraBinding.siteId })
+        .then((types) => {
+          if (!cancelled) {
+            const available = types.filter((t) => !t.subtask)
+            setIssueTypes(available)
+            setIssueTypeId(available[0]?.id ?? '')
+          }
+        })
+        .catch((error) => {
+          if (!cancelled) {
+            toast.error(String(error))
+          }
+        })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [open, provider, jiraBinding])
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [generating, setGenerating] = useState(false)
@@ -107,9 +141,15 @@ export function IssuesPanelCreateDialog({
       ? translate('auto.i18n.hostedReview.copy.c7d1e5f9a8', 'GitHub')
       : provider === 'gitlab'
         ? translate('auto.i18n.hostedReview.copy.91b5c8d7e6', 'GitLab')
-        : translate('auto.components.right.sidebar.issuesPanel.linearLabel', 'Linear')
+        : provider === 'jira'
+          ? translate('auto.components.right.sidebar.issuesPanel.jiraLabel', 'Jira')
+          : translate('auto.components.right.sidebar.issuesPanel.linearLabel', 'Linear')
 
-  const canSubmit = title.trim().length > 0 && !submitting && !generating
+  const canSubmit =
+    title.trim().length > 0 &&
+    (provider !== 'jira' || Boolean(jiraBinding && issueTypeId)) &&
+    !submitting &&
+    !generating
   const canGenerate = canUseGot && (title.trim() || body.trim()) && !!repoPath && !generating
 
   return (
@@ -129,6 +169,26 @@ export function IssuesPanelCreateDialog({
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 scrollbar-sleek">
+          {provider === 'jira' && issueTypes.length > 1 ? (
+            <div className="space-y-2">
+              <Label htmlFor="jira-issue-type">
+                {translate('auto.components.right.sidebar.issuesPanel.jiraIssueType', 'Issue type')}
+              </Label>
+              <select
+                id="jira-issue-type"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={issueTypeId}
+                onChange={(event) => setIssueTypeId(event.target.value)}
+                disabled={submitting}
+              >
+                {issueTypes.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="issues-panel-new-title">
               {translate('auto.components.right.sidebar.issuesPanel.issueTitle', 'Title')}
@@ -213,6 +273,7 @@ export function IssuesPanelCreateDialog({
             disabled={!canSubmit}
             onClick={() =>
               void onSubmit({
+                issueTypeId,
                 title: title.trim(),
                 body
               })

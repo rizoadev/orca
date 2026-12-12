@@ -1,3 +1,5 @@
+import type { JiraProjectReference } from '../../../../../../shared/jira/jira-project-reference'
+import { buildJiraPresetJql } from '../../../../../../shared/jira/jira-preset-jql'
 /**
  * Issue list fetching for the Issues panel: GitHub/GitLab via IPC, Linear via
  * the store's project-issue cache. The merged 'all' tab combines the repo's
@@ -19,10 +21,11 @@ import {
   toGitHubIssueRows,
   toGitLabIssueRows,
   toLinearIssueRows,
+  toJiraIssueRows,
   type IssueRow
 } from './issues-panel-rows'
 
-export type IssuesProviderTab = 'all' | 'github' | 'gitlab' | 'linear'
+export type IssuesProviderTab = 'all' | 'github' | 'gitlab' | 'linear' | 'jira'
 
 type LinearBinding = LinearRepoBinding | null
 
@@ -31,6 +34,7 @@ export function useIssueRowsFetch(args: {
   repo: Repo | null
   provider: RepoIssueProvider | null
   activeTab: IssuesProviderTab
+  jiraBinding: JiraProjectReference | null
   linearBinding: LinearBinding
 }): {
   rows: IssueRow[]
@@ -41,7 +45,7 @@ export function useIssueRowsFetch(args: {
   bumpRefresh: () => void
   linearSourceContext: ReturnType<typeof getRepoIssueSourceContext>
 } {
-  const { isVisible, repo: activeRepo, provider, activeTab, linearBinding } = args
+  const { isVisible, repo: activeRepo, provider, activeTab, linearBinding, jiraBinding } = args
   const [rows, setRows] = useState<IssueRow[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,7 +75,12 @@ export function useIssueRowsFetch(args: {
     let releaseLinearRead: (() => void) | null = null
 
     void (async () => {
-      if (!isVisible || !activeRepo || activeTab === 'linear') {
+      if (
+        !isVisible ||
+        !activeRepo ||
+        activeTab === 'linear' ||
+        (activeTab === 'jira' && !jiraBinding)
+      ) {
         if (!cancelled) {
           setRows([])
           setError(null)
@@ -147,6 +156,33 @@ export function useIssueRowsFetch(args: {
         } else {
           remoteRows = []
         }
+        if (jiraBinding && (activeTab === 'jira' || activeTab === 'all')) {
+          const items = await window.api.jira
+            .searchIssues({
+              jql: `project = ${jiraBinding.key} AND ${buildJiraPresetJql('all')}`,
+              limit: ISSUE_LIST_LIMIT,
+              siteId: jiraBinding.siteId
+            })
+            .catch(() =>
+              window.api.jira.listIssues({
+                siteId: jiraBinding.siteId,
+                filter: 'all',
+                limit: ISSUE_LIST_LIMIT
+              })
+            )
+          if (cancelled) {
+            return
+          }
+          remoteRows = [
+            ...(remoteRows ?? []),
+            ...toJiraIssueRows(
+              items.filter(
+                (item) =>
+                  item.project.key === jiraBinding.key && !/done/i.test(item.status.categoryKey)
+              )
+            )
+          ].sort((a, b) => Date.parse(b.updatedAt ?? '') - Date.parse(a.updatedAt ?? ''))
+        }
         apply()
         if (!wantLinear && !cancelled) {
           setLoading(false)
@@ -197,6 +233,7 @@ export function useIssueRowsFetch(args: {
     activeTab,
     fetchWorkItems,
     isVisible,
+    jiraBinding,
     linearBinding,
     linearSourceContext,
     listLinearProjectIssues,
@@ -257,6 +294,7 @@ export function useIssueRowsFetch(args: {
     activeRepo,
     activeTab,
     isVisible,
+    jiraBinding,
     linearBinding,
     linearSourceContext,
     listLinearProjectIssues,

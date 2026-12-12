@@ -1,6 +1,12 @@
+import type { JiraIssue } from '../../../../../../shared/jira/jira-types'
 import { describe, expect, it } from 'vitest'
 import type { GitHubWorkItem, GitLabWorkItem, LinearIssue } from '../../../../../../shared/types'
-import { toGitHubIssueRows, toGitLabIssueRows, toLinearIssueRows } from './issues-panel-rows'
+import {
+  toJiraIssueRows,
+  toGitHubIssueRows,
+  toGitLabIssueRows,
+  toLinearIssueRows
+} from './issues-panel-rows'
 
 describe('issues-panel-rows', () => {
   it('keeps only GitHub issues from mixed work-item lists', () => {
@@ -100,5 +106,31 @@ describe('issues-panel-rows', () => {
       title: 'Active Issue',
       provider: 'linear'
     })
+  })
+})
+
+it('preserves Jira keys and status labels without numeric issue references', () => {
+  const item: JiraIssue = {
+    id: '123',
+    key: 'APP-12',
+    title: 'Fix parser',
+    url: 'https://jira.example/browse/APP-12',
+    project: { id: '1', key: 'APP', name: 'App' },
+    issueType: { id: '2', name: 'Bug' },
+    status: {
+      id: '3',
+      name: 'In progress',
+      categoryKey: 'indeterminate',
+      categoryName: 'In Progress'
+    },
+    labels: [],
+    updatedAt: '2026-12-01T00:00:00Z',
+    createdAt: '2026-12-01T00:00:00Z'
+  }
+  expect(toJiraIssueRows([item])[0]).toMatchObject({
+    label: 'APP-12',
+    provider: 'jira',
+    number: null,
+    stateLabel: 'In Progress'
   })
 })

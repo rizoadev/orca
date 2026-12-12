@@ -17873,7 +17873,21 @@
             "linearTeam": "Team",
             "linearPickProject": "Pick a project",
             "linearSearchProjects": "Search projects…",
-            "linearNoProjects": "No projects found"
+            "linearNoProjects": "No projects found",
+            "jiraNoSite": "No Jira site selected",
+            "jiraProjectAttached": "Jira project connected",
+            "jiraNotConnected": "Connect Jira in Settings → Integrations to browse Jira issues here.",
+            "jiraSite": "Site",
+            "jiraPickProject": "Pick a project",
+            "jiraSearchProjects": "Search projects…",
+            "jiraNoProjects": "No projects found",
+            "jiraLabel": "Jira",
+            "jiraIssueType": "Issue type",
+            "jiraChangeProject": "Change Jira project",
+            "jiraAttachFirst": "Attach a Jira project and select an issue type.",
+            "jiraCreatedReload": "Issue created. Refresh to load it.",
+            "jiraNoDoneTransition": "No completed transition is available for this Jira issue.",
+            "createdJira": "Created {{key}}"
           }
         }
       },

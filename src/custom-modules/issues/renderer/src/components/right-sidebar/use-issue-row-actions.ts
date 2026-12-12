@@ -1,3 +1,4 @@
+import type { JiraIssue } from '../../../../../../shared/jira/jira-types'
 /**
  * Issue row actions for the Issues panel: open detail, AI plan/work, close, create,
  * and "use this issue" workspace starters. Extracted to keep the panel within
@@ -14,11 +15,13 @@ import {
   toGitHubIssueRows,
   toGitLabIssueRows,
   toLinearIssueRows,
+  toJiraIssueRows,
   type IssueRow
 } from './issues-panel-rows'
 import {
   startGitHubIssueFromPanel,
   startGitLabIssueFromPanel,
+  startJiraIssueFromPanel,
   startLinearIssueFromPanel
 } from './issues-panel-workspace-actions'
 import { launchIssueAiPlanCommenter } from './issues-panel-ai-plan'
@@ -42,12 +45,13 @@ type Selected = {
 type Args = {
   repo: Repo | null
   worktreeId: string | null
-  providerTab: 'github' | 'gitlab' | 'linear'
+  providerTab: 'github' | 'gitlab' | 'linear' | 'jira'
   linearBinding: { workspaceId: string; projectId: string } | null
   confirm: Confirm
   selected: Selected
   setSelectedGitHub: (item: GitHubWorkItem | null) => void
   setSelectedGitLab: (item: GitLabWorkItem | null) => void
+  setSelectedJira: (item: JiraIssue | null) => void
   setSelectedLinear: (item: LinearIssue | null) => void
   setRows: React.Dispatch<React.SetStateAction<IssueRow[]>>
   setCreateOpen: (open: boolean) => void
@@ -62,7 +66,7 @@ function rowTarget(row: IssueRow) {
   return {
     provider: row.provider,
     number: row.number,
-    identifier: row.linearItem?.identifier ?? null,
+    identifier: row.jiraItem?.key ?? row.linearItem?.identifier ?? null,
     title: row.title,
     url: row.url
   }
@@ -75,6 +79,11 @@ export function useIssueRowActions(args: Args) {
 
   const openIssue = useCallback(
     (row: IssueRow) => {
+      if (row.provider === 'jira' && row.jiraItem) {
+        args.setSelectedJira(row.jiraItem)
+        return
+      }
+      args.setSelectedJira(null)
       if (row.provider === 'github' && row.githubItem) {
         args.setSelectedGitLab(null)
         args.setSelectedLinear(null)
@@ -151,6 +160,10 @@ export function useIssueRowActions(args: Args) {
         if (!(await closeRepoIssue({ repo, row, doneOnly: true }))) {
           return
         }
+        if (row.provider === 'jira') {
+          args.setSelectedJira(null)
+          args.bumpRefresh()
+        }
         setRows((current) => current.filter((item) => item.id !== row.id))
         if (selected.githubId === row.id) {
           args.setSelectedGitHub(null)
@@ -180,6 +193,10 @@ export function useIssueRowActions(args: Args) {
         if (!(await closeRepoIssue({ repo, row }))) {
           return
         }
+        if (row.provider === 'jira') {
+          args.setSelectedJira(null)
+          args.bumpRefresh()
+        }
         setRows((current) => current.filter((item) => item.id !== row.id))
         if (selected.githubId === row.id) {
           args.setSelectedGitHub(null)
@@ -207,6 +224,10 @@ export function useIssueRowActions(args: Args) {
     (item: GitLabWorkItem) => repo && startGitLabIssueFromPanel(openModal, repo, item),
     [openModal, repo]
   )
+  const useJiraItem = useCallback(
+    (item: JiraIssue) => repo && startJiraIssueFromPanel(openModal, repo, item),
+    [openModal, repo]
+  )
   const useLinearItem = useCallback(
     (item: LinearIssue) => repo && startLinearIssueFromPanel(openModal, repo, item),
     [openModal, repo]
@@ -219,6 +240,10 @@ export function useIssueRowActions(args: Args) {
   const createWorktree = useCallback(
     (row: IssueRow) => {
       if (!repo) {
+        return
+      }
+      if (row.provider === 'jira' && row.jiraItem) {
+        startJiraIssueFromPanel(openModal, repo, row.jiraItem)
         return
       }
       if (row.provider === 'github' && row.githubItem) {
@@ -260,12 +285,16 @@ export function useIssueRowActions(args: Args) {
             ? toGitHubIssueRows([created.item])
             : created.provider === 'gitlab'
               ? toGitLabIssueRows([created.item], repo.id)
-              : toLinearIssueRows([created.item])
+              : created.provider === 'jira'
+                ? toJiraIssueRows([created.item])
+                : toLinearIssueRows([created.item])
         setRows((current) => [...newRows, ...current])
         if (created.provider === 'github') {
           args.setSelectedGitHub(created.item)
         } else if (created.provider === 'gitlab') {
           args.setSelectedGitLab(created.item)
+        } else if (created.provider === 'jira') {
+          args.setSelectedJira(created.item)
         } else {
           args.setSelectedLinear(created.item)
         }
@@ -288,6 +317,7 @@ export function useIssueRowActions(args: Args) {
     createWorktree,
     useGitHubItem,
     useGitLabItem,
+    useJiraItem,
     useLinearItem,
     createIssue
   }

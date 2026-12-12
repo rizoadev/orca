@@ -1,3 +1,4 @@
+import type { JiraIssue } from '../../../../../../shared/jira/jira-types'
 import { buildLinearIssueComposerData } from '@/lib/work-items/linear/linear-linked-work-item'
 import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspace'
 import { useAppStore } from '@/store'
@@ -70,6 +71,27 @@ export function startLinearIssueFromPanel(
   const composer = buildLinearIssueComposerData(item, getRepoIssueSourceContext(repo, 'linear'))
   openModal('new-workspace-composer', {
     ...composer,
+    initialRepoId: repo.id,
+    telemetrySource: 'sidebar'
+  })
+}
+
+export function startJiraIssueFromPanel(
+  openModal: (modal: 'new-workspace-composer', data?: Record<string, unknown>) => void,
+  repo: Repo,
+  item: JiraIssue
+): void {
+  const linkedWorkItem: LinkedWorkItemSummary = {
+    provider: 'jira',
+    type: 'issue',
+    number: 0,
+    title: item.title,
+    url: item.url,
+    jiraIdentifier: item.key
+  }
+  openModal('new-workspace-composer', {
+    linkedWorkItem,
+    prefilledName: `${item.key} ${item.title}`,
     initialRepoId: repo.id,
     telemetrySource: 'sidebar'
   })

@@ -1,3 +1,5 @@
+import { closeJiraIssue, createJiraIssue } from './issues-panel-jira-create'
+import type { JiraIssue } from '../../../../../../shared/jira/jira-types'
 import { toast } from 'sonner'
 import type {
   GitHubWorkItem,
@@ -18,6 +20,7 @@ export type CreatedIssueResult =
   | { provider: 'github'; item: GitHubWorkItem }
   | { provider: 'gitlab'; item: GitLabWorkItem }
   | { provider: 'linear'; item: LinearIssue }
+  | { provider: 'jira'; item: JiraIssue }
 
 async function createLinearIssue(args: {
   repo: Repo
@@ -82,12 +85,15 @@ async function createLinearIssue(args: {
 }
 
 export async function createRepoIssue(args: {
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   repo: Repo
   input: CreateIssueSubmitInput
   /** Required for Linear: the attached project drives team/project on create. */
   linearBinding?: { workspaceId: string; projectId: string; projectName?: string } | null
 }): Promise<CreatedIssueResult | null> {
+  if (args.provider === 'jira') {
+    return createJiraIssue(args.repo, args.input)
+  }
   if (args.provider === 'linear') {
     if (!args.linearBinding) {
       toast.error(
@@ -232,7 +238,9 @@ export async function closeRepoIssue(args: {
   row: IssueRow
   doneOnly?: boolean
 }): Promise<boolean> {
-  if (args.row.provider === 'linear') {
+  if (args.row.provider === 'jira') {
+    await closeJiraIssue(args.repo, args.row)
+  } else if (args.row.provider === 'linear') {
     if (!args.row.linearItem) {
       return false
     }

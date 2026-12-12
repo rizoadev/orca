@@ -11,7 +11,7 @@ import { issueRefLabel } from './issue-ref'
 export type IssueAiWorkMode = 'background' | 'watch' | 'discuss'
 
 export type IssueAiWorkTarget = {
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   number: number | null
   identifier?: string | null
   workspaceId?: string | null
@@ -27,7 +27,13 @@ export function buildIssueAiWorkPrompt(
   }
 ): string {
   const providerLabel =
-    args.provider === 'github' ? 'GitHub' : args.provider === 'gitlab' ? 'GitLab' : 'Linear'
+    args.provider === 'github'
+      ? 'GitHub'
+      : args.provider === 'gitlab'
+        ? 'GitLab'
+        : args.provider === 'jira'
+          ? 'Jira'
+          : 'Linear'
   const refLabel = issueRefLabel({ number: args.number, identifier: args.identifier })
   const body = args.body?.trim()
   const closeCommand =

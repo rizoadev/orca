@@ -141,11 +141,11 @@ export function IssuesPanelList({
               </div>
               <div className="mt-1 flex items-center gap-2 truncate text-[13px] leading-5 text-foreground">
                 <span className="truncate">{row.title}</span>
-                {repoId ? (
+                {repoId && row.provider !== 'jira' ? (
                   <IssueAiWorkBadge provider={row.provider} repoId={repoId} issueRef={issueRef} />
                 ) : null}
               </div>
-              {repoId ? (
+              {repoId && row.provider !== 'jira' ? (
                 <IssueAiWorkActions provider={row.provider} repoId={repoId} issueRef={issueRef} />
               ) : null}
               <TooltipProvider delayDuration={300}>

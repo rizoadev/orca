@@ -8,7 +8,7 @@ import type { RepoIssueProvider } from './repo-issue-provider'
  * registry helpers stay provider-neutral instead of branching per call site.
  */
 export type IssueRef = {
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   /** Numeric provider number for github/gitlab; null for Linear. */
   number: number | null
   /** Linear identifier (ENG-123); undefined for github/gitlab. */
@@ -17,7 +17,7 @@ export type IssueRef = {
 
 /** Human display key: `ENG-123` when present, else `#12`, else `issue`. */
 export function issueRefLabel(
-  ref: Pick<IssueRef, 'number' | 'identifier'> & { provider?: RepoIssueProvider }
+  ref: Pick<IssueRef, 'number' | 'identifier'> & { provider?: RepoIssueProvider | 'jira' }
 ): string {
   const identifier = ref.identifier?.trim()
   if (identifier) {
@@ -36,13 +36,13 @@ export function issueRefSlug(ref: Pick<IssueRef, 'number' | 'identifier'>): stri
 }
 
 export function issueRefFromRow(row: {
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   number: number | null
   label: string
 }): IssueRef {
   return {
     provider: row.provider,
     number: row.number,
-    identifier: row.provider === 'linear' ? row.label : undefined
+    identifier: row.provider === 'linear' || row.provider === 'jira' ? row.label : undefined
   }
 }

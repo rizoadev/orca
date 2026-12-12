@@ -1,3 +1,4 @@
+import type { JiraIssue } from '../../../../../../shared/jira/jira-types'
 import React, { useEffect, useMemo, useState } from 'react'
 import { FolderKanban, Plus, RefreshCw, ExternalLink } from 'lucide-react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -13,6 +14,8 @@ import { IssuesPanelCreateDialog } from './issues-panel-create-dialog'
 import { IssuesPanelDetailModals } from './issues-panel-detail-modals'
 import { IssuesPanelEmpty } from './issues-panel-empty'
 import { IssuesPanelList } from './issues-panel-list'
+import JiraIssueWorkspace from '@/components/task-page/jira/issue-workspace/JiraIssueWorkspace'
+import { JiraProjectPicker } from './jira-project-picker'
 import { LinearProjectPicker } from './linear-project-picker'
 import { detectRepoIssueProvider } from './repo-issue-provider'
 import { useIssueRowActions } from './use-issue-row-actions'
@@ -54,6 +57,7 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
     }
     return null
   }, [activeRepo])
+  const jiraBinding = activeRepo?.defaultJiraProject ?? null
   const linearBinding = activeRepo?.linear ?? null
 
   // Why: use the cached project URL when available so the link goes directly
@@ -76,30 +80,31 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
   const [providerTab, setProviderTab] = useState<IssuesProviderTab | null>(null)
   const availableTabs = useMemo<IssuesProviderTab[]>(() => {
     const tabs: IssuesProviderTab[] = ['all']
-    // Why: a repo has at most one remote issue provider; Linear is always
-    // offered (picking it opens the attach dropdown when unset).
     if (provider === 'github' || provider === 'gitlab') {
       tabs.push(provider)
     }
-    tabs.push('linear')
+    tabs.push('linear', 'jira')
     return tabs
   }, [provider])
   const activeTab: IssuesProviderTab =
     providerTab && availableTabs.includes(providerTab) ? providerTab : 'all'
   // Why: create/close flows need a concrete provider; the merged view falls
   // back to the repo's detected one.
-  const providerForCreate: 'github' | 'gitlab' | 'linear' =
-    activeTab === 'all' ? (provider ?? 'linear') : activeTab
+  const providerForCreate: 'github' | 'gitlab' | 'linear' | 'jira' =
+    activeTab === 'all' ? (provider ?? (jiraBinding ? 'jira' : 'linear')) : activeTab
   const confirm = useConfirmationDialog()
   const { rows, setRows, loading, error, bumpRefresh, linearSourceContext } = useIssueRowsFetch({
     isVisible,
     repo: activeRepo,
     provider,
     activeTab,
-    linearBinding
+    linearBinding,
+    jiraBinding
   })
   const [selectedGitHubItem, setSelectedGitHubItem] = useState<GitHubWorkItem | null>(null)
   const [selectedGitLabItem, setSelectedGitLabItem] = useState<GitLabWorkItem | null>(null)
+  const [selectedJiraItem, setSelectedJiraItem] = useState<JiraIssue | null>(null)
+  const [jiraPickerOpen, setJiraPickerOpen] = useState(false)
   const [selectedLinearItem, setSelectedLinearItem] = useState<LinearIssue | null>(null)
 
   // Why: Electron window controls (minimize/maximize) sit over the slide-over
@@ -109,9 +114,7 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
     if (!selectedLinearItem) {
       return
     }
-    const closeSheet = (): void => {
-      setSelectedLinearItem(null)
-    }
+    const closeSheet = (): void => setSelectedLinearItem(null)
     const unsubscribe = window.api.ui.onMaximizeChanged(closeSheet)
     window.addEventListener('blur', closeSheet)
     return () => {
@@ -130,6 +133,8 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
   // // const setRightSidebarTab = useAppStore((s) => s.setRightSidebarTab) // unused
   // Why: switching worktrees/repos must not keep a detail dialog for the old repo.
   useEffect(() => {
+    setSelectedJiraItem(null)
+    setJiraPickerOpen(false)
     setSelectedGitHubItem(null)
     setSelectedGitLabItem(null)
     setSelectedLinearItem(null)
@@ -146,6 +151,7 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
     providerTab: providerForCreate,
     linearBinding,
     confirm,
+    setSelectedJira: setSelectedJiraItem,
     selected: {
       githubId: selectedGitHubItem?.id ?? null,
       gitlabId: selectedGitLabItem?.id ?? null,
@@ -200,11 +206,13 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
           </div>
           <div className="truncate text-[11px] text-muted-foreground">
             {providerLabel(activeTab)}
-            {activeTab === 'linear' && linearBinding?.projectName
-              ? ` · ${linearBinding.projectName}`
-              : activeRepo.displayName
-                ? ` · ${activeRepo.displayName}`
-                : ''}
+            {activeTab === 'jira' && jiraBinding
+              ? ` · ${jiraBinding.name}`
+              : activeTab === 'linear' && linearBinding?.projectName
+                ? ` · ${linearBinding.projectName}`
+                : activeRepo.displayName
+                  ? ` · ${activeRepo.displayName}`
+                  : ''}
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
@@ -247,6 +255,19 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
                   </Tooltip>
                 ) : null
               })()}
+              {activeTab === 'jira' && jiraBinding ? (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setJiraPickerOpen((value) => !value)}
+                  aria-label={translate(
+                    'auto.components.right.sidebar.issuesPanel.jiraChangeProject',
+                    'Change Jira project'
+                  )}
+                >
+                  <FolderKanban className="size-3.5" />
+                </Button>
+              ) : null}
               {activeTab !== 'linear' || linearBinding ? (
                 <>
                   {activeTab === 'linear' && linearBinding ? (
@@ -326,6 +347,14 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
         <div className="border-b border-border px-3 py-2 text-xs text-destructive">{error}</div>
       ) : null}
 
+      {activeTab === 'jira' && (!jiraBinding || jiraPickerOpen) ? (
+        <JiraProjectPicker
+          onAttached={() => {
+            setJiraPickerOpen(false)
+            bumpRefresh()
+          }}
+        />
+      ) : null}
       {activeTab === 'linear' && (!linearBinding || linearPickerOpen) ? (
         <LinearProjectPicker
           onAttached={() => {
@@ -353,7 +382,7 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
           }}
           onCreateWorktree={createWorktree}
           onConvertToOrchestration={undefined}
-          repoId={activeRepo?.id ?? null}
+          repoId={activeRepo.id}
           onMarkDone={(row) => {
             void markIssueDone(row)
           }}
@@ -366,6 +395,7 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
       <IssuesPanelCreateDialog
         open={createOpen}
         provider={providerForCreate}
+        jiraBinding={jiraBinding}
         repoLabel={activeRepo.displayName || activeRepo.path}
         repoPath={activeRepo.path}
         submitting={createSubmitting}
@@ -383,11 +413,16 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
         onUseGitLab={useGitLabItem}
       />
 
+      <JiraIssueWorkspace
+        issue={selectedJiraItem}
+        onUse={actions.useJiraItem}
+        onClose={() => setSelectedJiraItem(null)}
+      />
       <LinearIssueWorkspace
         issue={selectedLinearItem}
         variant="sheet"
         onUse={useLinearItem}
-        onOpenIssue={(issue) => setSelectedLinearItem(issue)}
+        onOpenIssue={setSelectedLinearItem}
         onClose={() => setSelectedLinearItem(null)}
         sourceContext={linearSourceContext}
       />

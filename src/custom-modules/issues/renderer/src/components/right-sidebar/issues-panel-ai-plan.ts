@@ -9,7 +9,7 @@ import type { RepoIssueProvider } from './repo-issue-provider'
 import { issueRefLabel } from './issue-ref'
 
 export type IssuePlanCommentTarget = {
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   number: number | null
   /** Linear identifier (ENG-123); omit for github/gitlab. */
   identifier?: string | null
@@ -19,7 +19,7 @@ export type IssuePlanCommentTarget = {
 }
 
 export function buildIssueAiPlanPrompt(args: {
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   number: number | null
   identifier?: string | null
   title: string
@@ -28,7 +28,13 @@ export function buildIssueAiPlanPrompt(args: {
   repoDisplayName?: string
 }): string {
   const providerLabel =
-    args.provider === 'github' ? 'GitHub' : args.provider === 'gitlab' ? 'GitLab' : 'Linear'
+    args.provider === 'github'
+      ? 'GitHub'
+      : args.provider === 'gitlab'
+        ? 'GitLab'
+        : args.provider === 'jira'
+          ? 'Jira'
+          : 'Linear'
   const refLabel = issueRefLabel({
     provider: args.provider,
     number: args.number,
@@ -40,7 +46,9 @@ export function buildIssueAiPlanPrompt(args: {
       ? `gh issue comment ${refLabel.replace(/^#/, '')} --body "...plan..."`
       : args.provider === 'gitlab'
         ? `glab issue note ${refLabel.replace(/^#/, '')} --message "...plan..."`
-        : `orca linear comment add ${refLabel} --body "...plan..."`
+        : args.provider === 'jira'
+          ? `orca jira comment add ${refLabel} --body "...plan..."`
+          : `orca linear comment add ${refLabel} --body "...plan..."`
 
   return [
     `You are attached as a planning commenter on ${providerLabel} issue ${refLabel}.`,

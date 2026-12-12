@@ -1,3 +1,4 @@
+import type { JiraIssue } from '../../../../../../shared/jira/jira-types'
 import { projectHostSetupProjectionFromRepos } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
@@ -144,9 +145,10 @@ export type IssueRow = {
   stateTone: string
   updatedAt?: string
   url: string
-  provider: RepoIssueProvider
+  provider: RepoIssueProvider | 'jira'
   githubItem?: GitHubWorkItem
   gitlabItem?: GitLabWorkItem
+  jiraItem?: JiraIssue
   linearItem?: LinearIssue
 }
 
@@ -246,6 +248,9 @@ export function toLinearIssueRows(items: readonly LinearIssue[]): IssueRow[] {
 
 /** Provider-agnostic issue body for AI prompts; missing on list payloads, present on detail. */
 export function issueRowBody(row: IssueRow): string | undefined {
+  if (row.provider === 'jira') {
+    return row.jiraItem?.description
+  }
   if (row.provider === 'linear') {
     return row.linearItem?.description ?? undefined
   }
@@ -257,4 +262,19 @@ export function issueRowBody(row: IssueRow): string | undefined {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: GitLabWorkItem only carries description on issue rows and callers gate on that.
   const description = (row.gitlabItem as { description?: string | null } | undefined)?.description
   return description ?? undefined
+}
+
+export function toJiraIssueRows(items: readonly JiraIssue[]): IssueRow[] {
+  return items.map((item) => ({
+    id: item.id,
+    number: null,
+    label: item.key,
+    title: item.title,
+    stateLabel: item.status?.categoryName ?? item.status?.name ?? '',
+    stateTone: linearStateTone({ name: '', type: 'completed', color: '' }),
+    updatedAt: item.updatedAt,
+    url: item.url,
+    provider: 'jira',
+    jiraItem: item
+  }))
 }

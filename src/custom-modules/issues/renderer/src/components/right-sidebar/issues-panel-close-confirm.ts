@@ -8,7 +8,13 @@ type ConfirmFn = ReturnType<typeof useConfirmationDialog>
 // a stray click on the compact row action cannot close issues.
 export async function confirmCloseIssue(confirm: ConfirmFn, row: IssueRow): Promise<boolean> {
   const providerLabel =
-    row.provider === 'github' ? 'GitHub' : row.provider === 'gitlab' ? 'GitLab' : 'Linear'
+    row.provider === 'github'
+      ? 'GitHub'
+      : row.provider === 'gitlab'
+        ? 'GitLab'
+        : row.provider === 'jira'
+          ? 'Jira'
+          : 'Linear'
   return confirm({
     title: translate(
       'auto.components.right.sidebar.issuesPanel.closeConfirmTitle',

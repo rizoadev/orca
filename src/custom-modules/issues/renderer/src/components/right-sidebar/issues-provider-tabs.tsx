@@ -1,7 +1,7 @@
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 
-type ProviderTab = 'all' | 'github' | 'gitlab' | 'linear'
+type ProviderTab = 'all' | 'github' | 'gitlab' | 'linear' | 'jira'
 
 /** Provider switch; hidden when the repo only offers Linear. */
 export function IssuesProviderTabs({
@@ -38,6 +38,9 @@ export function IssuesProviderTabs({
 }
 
 export function providerLabel(tab: ProviderTab): string {
+  if (tab === 'jira') {
+    return translate('auto.components.right.sidebar.issuesPanel.jiraLabel', 'Jira')
+  }
   return tab === 'all'
     ? translate('auto.components.right.sidebar.issuesPanel.allLabel', 'All')
     : tab === 'github'
