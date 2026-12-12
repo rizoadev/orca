@@ -18,7 +18,7 @@ function skipped(reason: string): VoiceDistillResult {
 export async function distillVoiceRelay(args: VoiceDistillArgs): Promise<VoiceDistillResult> {
   const userUtterance = String(args?.userUtterance ?? '').trim()
   if (!userUtterance) {
-    return skipped('empty user utterance')
+    return { skipped: true }
   }
   const agentReply = String(args?.agentReply ?? '').trim()
 
@@ -53,7 +53,18 @@ export async function distillVoiceRelay(args: VoiceDistillArgs): Promise<VoiceDi
       return skipped(`Gemini HTTP ${response.status}${detail ? `: ${detail}` : ''}`)
     }
     const raw = await readDistillText(response)
-    return parseDistillResult(raw)
+    if (!raw.trim()) {
+      return skipped('parse failed: empty Gemini response')
+    }
+    const result = parseDistillResult(raw)
+    return result.skipped &&
+      raw
+        .trim()
+        .split(/\r?\n/)[0]
+        ?.replace(/[^A-Za-z]/g, '')
+        .toUpperCase() !== 'SKIP'
+      ? skipped('parse failed: no instruction')
+      : result
   } catch (error) {
     return skipped(
       error instanceof Error

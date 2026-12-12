@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { useVoiceChatRelay } from '../live-call/voice-chat-relay-context'
-import { runDistillAndRelay } from '../live-call/voice-distill-relay'
+import { submitVoiceRelay } from '../live-call/voice-relay-submit'
 import { useAudioPlayback } from '../../hooks/use-audio-playback'
 import { useVoiceMic } from '../../hooks/use-voice-mic'
 import { useVoicePiSummary } from '../../hooks/use-voice-pi-summary'
@@ -28,16 +28,12 @@ export function VoiceCallPanel(): React.JSX.Element {
   const [customVoice, setCustomVoice] = useState('')
   const [speechRate, setSpeechRate] = useState(1)
   const prefsLoadedRef = useRef(false)
-  // Live API ships output-transcription deltas, not cumulative text: accumulate the agent's
-  // reply per turn and extract it only at the first turnComplete (the reply to the utterance).
-  const agentAccumRef = useRef('')
-  const lastUserTextRef = useRef('')
-  const pendingDistillRef = useRef(false)
   // User mute, independent of the echo gate: hold your mic without stopping the call.
   const mutedRef = useRef(false)
   const [muted, setMuted] = useState(false)
   // One-time "actionable but no host chat to relay into" notice.
   const noTargetNotifiedRef = useRef(false)
+  const distillFailureNotifiedRef = useRef(false)
   // Previous status, to fire the "AI live ready" chime only on the connecting → listening hop.
   const prevStatusRef = useRef<VoiceCallStatus | null>(null)
 
@@ -46,6 +42,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     activeTabId ? s.ptyIdsByTabId[activeTabId]?.[0] : undefined
   )
 
+  // True permits capture; playingRef blocks queued playback after turnComplete.
   const micGateRef = useRef(true)
 
   const { enqueue: playAudio, stop: stopAudio, playingRef } = useAudioPlayback(speechRate)
@@ -147,13 +144,8 @@ export function VoiceCallPanel(): React.JSX.Element {
             break
           }
           lastUtteranceRef.current = { text: event.text, at: now }
-          // Fresh user turn: reset per-turn accumulation and mark the next turnComplete for distill.
-          agentAccumRef.current = ''
-          lastUserTextRef.current = event.text
-          pendingDistillRef.current = true
           if (relay) {
-            // The raw utterance is never queued as-is; only the agent's processed result
-            // is relayed to the host chat (see the turnComplete branch below).
+            // Straight into the host chat's composer queue — no distill step.
             setTranscript((prev) => [
               ...prev,
               {
@@ -167,6 +159,25 @@ export function VoiceCallPanel(): React.JSX.Element {
                 })
               }
             ])
+            void submitVoiceRelay({
+              relay,
+              t,
+              text: event.text,
+              onArmed: (armed) => {
+                armedRef.current = armed
+              },
+              onNoTarget: () => {
+                if (!noTargetNotifiedRef.current) {
+                  noTargetNotifiedRef.current = true
+                  toast(
+                    t(
+                      'custom.voiceAgent.noTarget',
+                      'Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.'
+                    )
+                  )
+                }
+              }
+            })
           } else {
             const sent = autoSendRef.current ? dispatchToTerminal(event.text) : false
             if (sent) {
@@ -193,10 +204,6 @@ export function VoiceCallPanel(): React.JSX.Element {
         }
 
         case 'agentTranscript':
-          if (event.text) {
-            // Live API ships output-transcription deltas, so accumulate the reply for the turn.
-            agentAccumRef.current += event.text
-          }
           setTranscript((prev) => {
             const last = prev.at(-1)
             if (last && last.role === 'gemini') {
@@ -220,38 +227,9 @@ export function VoiceCallPanel(): React.JSX.Element {
           playAudio(event.data, event.sampleRate)
           break
 
-        case 'turnComplete': {
+        case 'turnComplete':
           micGateRef.current = true
-          const reply = agentAccumRef.current
-          agentAccumRef.current = ''
-          // Only distill+relay the agent's first reply to the user utterance, never the
-          // follow-up "speak the host's answer" summary turns.
-          if (pendingDistillRef.current) {
-            pendingDistillRef.current = false
-            void runDistillAndRelay({
-              relay,
-              t,
-              setTranscript,
-              userUtterance: lastUserTextRef.current,
-              agentReply: reply,
-              onArmed: (armed) => {
-                armedRef.current = armed
-              },
-              onNoTarget: () => {
-                if (!noTargetNotifiedRef.current) {
-                  noTargetNotifiedRef.current = true
-                  toast(
-                    t(
-                      'custom.voiceAgent.noTarget',
-                      'Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.'
-                    )
-                  )
-                }
-              }
-            })
-          }
           break
-        }
       }
     })
 
@@ -289,6 +267,9 @@ export function VoiceCallPanel(): React.JSX.Element {
       customVoice: options?.customVoice ?? customVoice
     })
     const newId = `voice-${Math.random().toString(36).slice(2, 9)}`
+    distillFailureNotifiedRef.current = false
+    noTargetNotifiedRef.current = false
+    micGateRef.current = true
     setCallId(newId)
     setStatus('connecting')
     setErrorMessage(null)

@@ -1,11 +1,7 @@
 import type { VoiceDistillResult } from '../../../../shared/voice-call-types'
 
-/**
- * Cheapest text-only Gemini model that can still read a short conversational exchange and
- * decide "actionable vs SKIP". Override with GEMINI_DISTILL_MODEL (documented in
- * docs/VOICE-MODULE.md). Chosen to be cheap + fast; the call runs once per user turn.
- */
-export const DISTILL_MODEL = process.env.GEMINI_DISTILL_MODEL || 'gemini-2.5-flash'
+// Gemini 3.5 Flash Lite distills actionable turns; GEMINI_DISTILL_MODEL overrides it.
+export const DISTILL_MODEL = process.env.GEMINI_DISTILL_MODEL || 'gemini-3.5-flash-lite'
 
 /**
  * Prompt handed to the text-only distiller. The reply is a single instruction line or the
