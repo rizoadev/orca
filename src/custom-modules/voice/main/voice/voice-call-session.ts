@@ -48,6 +48,7 @@ function buildSessionCallbacks(session: VoiceSession): GeminiLiveHandlers {
     },
     onTranscript: (text, final) => {
       if (text) {
+        finalizeUtterance(session)
         session.emit({ type: 'agentTranscript', text, final })
       }
     },
@@ -55,6 +56,7 @@ function buildSessionCallbacks(session: VoiceSession): GeminiLiveHandlers {
       session.emit({ type: 'audioChunk', data, sampleRate })
     },
     onTurnComplete: () => {
+      finalizeUtterance(session)
       session.emit({ type: 'turnComplete' })
       if (!session.closed) {
         session.emit({ type: 'status', status: 'listening' })
@@ -97,6 +99,9 @@ function buildSessionCallbacks(session: VoiceSession): GeminiLiveHandlers {
 }
 
 function finalizeUtterance(session: VoiceSession): void {
+  if (session.settleTimer) {
+    clearTimeout(session.settleTimer)
+  }
   session.settleTimer = null
   const text = session.transcriptParts.join(' ').replace(/\s+/g, ' ').trim()
   session.transcriptParts = []

@@ -74,7 +74,7 @@ class MicProc extends AudioWorkletProcessor {
     for (let i = 0; i < ch.length; i++) {
       this.inBuf.push(Math.max(-1, Math.min(1, ch[i])))
     }
-    while (this.inBuf.length - 1 >= this.inPos) {
+    while (Math.floor(this.inPos) + 1 < this.inBuf.length) {
       const at = Math.floor(this.inPos)
       const frac = this.inPos - at
       const s = this.inBuf[at] * (1 - frac) + this.inBuf[at + 1] * frac

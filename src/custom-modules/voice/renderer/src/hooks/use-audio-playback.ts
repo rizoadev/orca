@@ -4,6 +4,7 @@ export function useAudioPlayback(rate = 1) {
   const contextRef = useRef<AudioContext | null>(null)
   const nextTimeRef = useRef(0)
   const sourcesRef = useRef<AudioBufferSourceNode[]>([])
+  const playingRef = useRef(false)
   const rateRef = useRef(rate)
   rateRef.current = rate
 
@@ -40,8 +41,10 @@ export function useAudioPlayback(rate = 1) {
       source.start(startAt)
       nextTimeRef.current = startAt + buffer.duration / rateRef.current
       sourcesRef.current.push(source)
+      playingRef.current = true
       source.onended = () => {
         sourcesRef.current = sourcesRef.current.filter((s) => s !== source)
+        playingRef.current = sourcesRef.current.length > 0
       }
     },
     [ensureContext]
@@ -56,6 +59,7 @@ export function useAudioPlayback(rate = 1) {
       }
     }
     sourcesRef.current = []
+    playingRef.current = false
     nextTimeRef.current = 0
   }, [])
 
@@ -69,5 +73,5 @@ export function useAudioPlayback(rate = 1) {
     }
   }, [stop])
 
-  return { enqueue, stop }
+  return { enqueue, stop, playingRef }
 }
