@@ -4,10 +4,22 @@ import type {
   VoiceCallEvent,
   VoiceCallStartArgs,
   VoiceDistillArgs,
-  VoicePrefs
+  VoicePrefs,
+  VoiceLiveEvent,
+  VoiceLiveStartArgs
 } from '../../shared/voice-call-types'
 
-export const voiceCallBridge: VoiceCallApi = {
+export const voiceCallBridge: VoiceCallApi & {
+  live: {
+    start: (callId: string, args?: VoiceLiveStartArgs) => Promise<void>
+    stop: (callId: string) => Promise<void>
+    close: (callId: string) => Promise<void>
+    setMuted: (callId: string, muted: boolean) => Promise<void>
+    sendAudioChunk: (callId: string, base64: string) => void
+    sendAudioStreamEnd: (callId: string) => void
+    onEvent: (handler: (event: VoiceLiveEvent) => void) => () => void
+  }
+} = {
   getKeyStatus: () => ipcRenderer.invoke('voiceCall:getKeyStatus'),
   saveGeminiApiKey: (key: string) => ipcRenderer.invoke('voiceCall:saveGeminiApiKey', key),
   clearGeminiApiKey: () => ipcRenderer.invoke('voiceCall:clearGeminiApiKey'),
@@ -29,6 +41,24 @@ export const voiceCallBridge: VoiceCallApi = {
     ipcRenderer.on('voiceCall:event', listener)
     return () => {
       ipcRenderer.removeListener('voiceCall:event', listener)
+    }
+  },
+  live: {
+    start: (callId: string, args?: VoiceLiveStartArgs) =>
+      ipcRenderer.invoke('voiceLive:start', callId, args),
+    stop: (callId: string) => ipcRenderer.invoke('voiceLive:stop', callId),
+    close: (callId: string) => ipcRenderer.invoke('voiceLive:close', callId),
+    setMuted: (callId: string, muted: boolean) =>
+      ipcRenderer.invoke('voiceLive:setMuted', callId, muted),
+    sendAudioChunk: (callId: string, base64: string) =>
+      ipcRenderer.send('voiceLive:audioChunk', callId, base64),
+    sendAudioStreamEnd: (callId: string) => ipcRenderer.send('voiceLive:audioStreamEnd', callId),
+    onEvent: (handler: (event: VoiceLiveEvent) => void) => {
+      const listener = (_event: unknown, data: VoiceLiveEvent) => handler(data)
+      ipcRenderer.on('voiceLive:event', listener)
+      return () => {
+        ipcRenderer.removeListener('voiceLive:event', listener)
+      }
     }
   }
 }

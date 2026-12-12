@@ -9,8 +9,7 @@ import { isCustomSidebarTab } from './custom-right-sidebar-tabs'
 
 const IssuesPanel = React.lazy(() => import('./issues/panel'))
 const BotsSidebarPanel = React.lazy(() => import('./bots-sidebar/BotsSidebarPanel'))
-// VoicePanel disabled — Google Voice (Pi Standby) fitur dimatikan.
-// const VoicePanel = React.lazy(() => import('./voice/panel'))
+const VoicePanel = React.lazy(() => import('./voice/panel'))
 
 type State = { hasError: boolean; error: Error | null }
 
@@ -65,7 +64,7 @@ export function CustomPanelContent({
           <IssuesPanel isVisible={rightSidebarOpen === true && tab === 'issues'} />
         )}
         {tab === 'bots' && <BotsSidebarPanel />}
-        {/* voice (Pi Standby) disabled */}
+        {tab === 'voice' && <VoicePanel />}
       </Suspense>
     </PanelErrorBoundary>
   )

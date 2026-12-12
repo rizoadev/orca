@@ -70,7 +70,10 @@ vi.mock('../ui', () => ({
   setTrustedUIRendererWebContentsId: vi.fn()
 }))
 vi.mock('../emulator/lazy-emulator-handlers', () => ({ registerLazyEmulatorHandlers: vi.fn() }))
-vi.mock('../lazy-speech-handlers', () => ({ registerLazySpeechHandlers: vi.fn() }))
+vi.mock('../lazy-speech-handlers', () => ({
+  registerLazySpeechHandlers: vi.fn(),
+  registerLazyVoiceCallHandlers: vi.fn()
+}))
 vi.mock('../profiles/orca-profiles', () => ({ registerOrcaProfileHandlers: vi.fn() }))
 vi.mock('../accounts/lazy-codex-accounts-handlers', () => ({
   registerLazyCodexAccountHandlers: vi.fn()

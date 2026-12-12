@@ -33967,7 +33967,8 @@
         "title": "Voice agent settings"
       },
       "sendFailed": "Instruksi gagal dikirim ke chat. Coba lagi."
-    }
+    },
+    "voice": "Voice"
   },
   "hosts": {
     "relayedWsl": {

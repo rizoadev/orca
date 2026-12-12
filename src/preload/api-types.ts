@@ -81,6 +81,7 @@ import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
 import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
 import type { SpeechApi } from './api/speech/speech-api'
 import type { VoiceCallApi } from '../shared/voice-call-types'
+import type { VoiceCallBridge } from './api/voice-call-api'
 import type { SshApi } from './api/ssh/ssh-api'
 import type { PlainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
 import type { LegacyRelayBridgeApi } from './api/mobile/legacy-relay-bridge-api'
@@ -236,7 +237,7 @@ export type PreloadApi = {
   mobile: MobileApi
   speech: SpeechApi
   /** custom-modules/voice: Gemini Live call IPC (absent in some builds; guarded at use sites). */
-  voiceCall?: VoiceCallApi
+  voiceCall?: VoiceCallApi & Partial<VoiceCallBridge>
   /** custom-modules: GoT plan-generation IPC (absent in some builds; guarded at use sites). */
   got?: {
     generatePlan: (args: {

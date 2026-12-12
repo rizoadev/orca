@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Mic, Send } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { useVoiceChatRelay } from '../live-call/voice-chat-relay-context'
-import { submitVoiceRelay } from '../live-call/voice-relay-submit'
 import { useAudioPlayback } from '../../hooks/use-audio-playback'
 import { useVoiceMic } from '../../hooks/use-voice-mic'
 import { useVoicePiSummary } from '../../hooks/use-voice-pi-summary'
+import { useStandbyCallEvents } from '../../hooks/use-standby-call-events'
+import { useLiveCall } from '../../hooks/use-live-call'
 import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
 import { VoiceCallControls } from './voice-call-controls'
+import { LiveCallPanel } from './live-call-panel'
+import { VoiceCallHeader } from './VoiceCallHeader'
 import { playCallChime } from '../../hooks/voice-call-chime'
 import { VOICE_CUSTOM_AGENT_ID, resolveVoiceAgent } from '../live-call/voice-agent-presets'
-import type {
-  VoiceCallEvent,
-  VoiceCallStatus,
-  VoicePrefs
-} from '../../../../../../shared/voice-call-types'
+import type { VoiceCallStatus, VoicePrefs } from '../../../../../../shared/voice-call-types'
+
+export type VoiceMode = 'standby' | 'live'
 
 export function VoiceCallPanel(): React.JSX.Element {
+  const [mode, setMode] = useState<VoiceMode>('standby')
   const [callId, setCallId] = useState<string | null>(null)
   const [status, setStatus] = useState<VoiceCallStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -31,11 +36,13 @@ export function VoiceCallPanel(): React.JSX.Element {
   // User mute, independent of the echo gate: hold your mic without stopping the call.
   const mutedRef = useRef(false)
   const [muted, setMuted] = useState(false)
-  // One-time "actionable but no host chat to relay into" notice.
-  const noTargetNotifiedRef = useRef(false)
+  // Gemini API key state for the shared header (standby + live modes).
+  const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean | null>(null)
+  const [maskedKey, setMaskedKey] = useState('')
+  const [apiKeyInput, setApiKeyInput] = useState('')
+  const [showKeySetup, setShowKeySetup] = useState(false)
+  const [inputText, setInputText] = useState('')
   const distillFailureNotifiedRef = useRef(false)
-  // Previous status, to fire the "AI live ready" chime only on the connecting → listening hop.
-  const prevStatusRef = useRef<VoiceCallStatus | null>(null)
 
   const activeTabId = useAppStore((s) => s.activeTabId)
   const activePtyId = useAppStore((s) =>
@@ -61,13 +68,8 @@ export function VoiceCallPanel(): React.JSX.Element {
     }
   }, [micError])
 
-  const autoSendRef = useRef(autoSendToTerminal)
-  autoSendRef.current = autoSendToTerminal
-
   const callIdRef = useRef(callId)
   callIdRef.current = callId
-
-  const lastUtteranceRef = useRef<{ text: string; at: number } | null>(null)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
@@ -109,134 +111,41 @@ export function VoiceCallPanel(): React.JSX.Element {
     setMuted(mutedRef.current)
   }, [])
 
+  const refreshKeyStatus = useCallback(async (): Promise<void> => {
+    try {
+      const res = await window.api?.voiceCall?.getKeyStatus()
+      setApiKeyConfigured(res?.gemini ?? false)
+      setMaskedKey(res?.maskedKey ?? '')
+    } catch {
+      setApiKeyConfigured(false)
+    }
+  }, [])
+
   useEffect(() => {
-    if (!window.api?.voiceCall?.onEvent) {
-      return
-    }
-    const off = window.api.voiceCall.onEvent((event: VoiceCallEvent) => {
-      switch (event.type) {
-        case 'status': {
-          const prevStatus = prevStatusRef.current
-          prevStatusRef.current = event.status
-          setStatus(event.status)
-          if (prevStatus === 'connecting' && event.status === 'listening') {
-            playCallChime('ready')
-          }
-          if (event.status === 'listening') {
-            setErrorMessage(null)
-            micGateRef.current = true
-            void startMic()
-          } else if (event.status === 'error' || event.status === 'idle') {
-            micGateRef.current = true
-            stopMic()
-            if (event.error) {
-              setErrorMessage(event.error)
-              toast.error(event.error, { duration: 6000 })
-            }
-          }
-          break
-        }
+    void refreshKeyStatus()
+  }, [refreshKeyStatus])
 
-        case 'userUtteranceFinal': {
-          const now = Date.now()
-          const prevUtterance = lastUtteranceRef.current
-          if (prevUtterance && prevUtterance.text === event.text && now - prevUtterance.at < 5000) {
-            break
-          }
-          lastUtteranceRef.current = { text: event.text, at: now }
-          if (relay) {
-            // Straight into the host chat's composer queue — no distill step.
-            setTranscript((prev) => [
-              ...prev,
-              {
-                id: `user-${Date.now()}`,
-                role: 'user',
-                text: event.text,
-                timestamp: new Date().toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit'
-                })
-              }
-            ])
-            void submitVoiceRelay({
-              relay,
-              t,
-              text: event.text,
-              onArmed: (armed) => {
-                armedRef.current = armed
-              },
-              onNoTarget: () => {
-                if (!noTargetNotifiedRef.current) {
-                  noTargetNotifiedRef.current = true
-                  toast(
-                    t(
-                      'custom.voiceAgent.noTarget',
-                      'Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.'
-                    )
-                  )
-                }
-              }
-            })
-          } else {
-            const sent = autoSendRef.current ? dispatchToTerminal(event.text) : false
-            if (sent) {
-              toast.success(`Terkirim ke Pi CLI: "${event.text}"`)
-            } else if (autoSendRef.current) {
-              toast.warning('Tidak ada terminal aktif untuk menerima prompt.')
-            }
-            setTranscript((prev) => [
-              ...prev,
-              {
-                id: `user-${Date.now()}`,
-                role: 'user',
-                text: event.text,
-                sentToPty: sent,
-                timestamp: new Date().toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit'
-                })
-              }
-            ])
-          }
-          break
-        }
+  const { resetCallNotices } = useStandbyCallEvents({
+    relay,
+    t,
+    autoSend: autoSendToTerminal,
+    dispatchToTerminal,
+    playAudio,
+    startMic,
+    stopMic,
+    armedRef,
+    micGateRef,
+    setStatus,
+    setErrorMessage,
+    setTranscript
+  })
 
-        case 'agentTranscript':
-          setTranscript((prev) => {
-            const last = prev.at(-1)
-            if (last && last.role === 'gemini') {
-              const updated = { ...last, text: `${last.text}${event.text}` }
-              return [...prev.slice(0, -1), updated]
-            }
-            return [
-              ...prev,
-              {
-                id: `gemini-${Date.now()}`,
-                role: 'gemini',
-                text: event.text,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              }
-            ]
-          })
-          break
-
-        case 'audioChunk':
-          micGateRef.current = false
-          playAudio(event.data, event.sampleRate)
-          break
-
-        case 'turnComplete':
-          micGateRef.current = true
-          break
-      }
-    })
-
-    return () => {
-      off()
-    }
-  }, [relay, t, dispatchToTerminal, playAudio, startMic, stopMic, armedRef])
+  const liveCall = useLiveCall({
+    apiKeyConfigured,
+    onNeedKey: () => setShowKeySetup(true),
+    setErrorMessage,
+    setTranscript
+  })
 
   const statusRef = useRef<VoiceCallStatus>(status)
   statusRef.current = status
@@ -250,6 +159,8 @@ export function VoiceCallPanel(): React.JSX.Element {
   const startCall = async (options?: { agentId?: string; customVoice?: string }): Promise<void> => {
     try {
       const res = await window.api?.voiceCall?.getKeyStatus()
+      setApiKeyConfigured(res?.gemini ?? false)
+      setMaskedKey(res?.maskedKey ?? '')
       if (!res?.gemini) {
         toast.error('Google Gemini API key belum diatur. Set di Settings → Accounts → Gemini.')
         return
@@ -268,7 +179,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     })
     const newId = `voice-${Math.random().toString(36).slice(2, 9)}`
     distillFailureNotifiedRef.current = false
-    noTargetNotifiedRef.current = false
+    resetCallNotices()
     micGateRef.current = true
     setCallId(newId)
     setStatus('connecting')
@@ -318,6 +229,67 @@ export function VoiceCallPanel(): React.JSX.Element {
     persistPrefs({ agentId, customVoice, speechRate: value })
   }
 
+  const endCall = async (): Promise<void> => {
+    if (callId) {
+      stopMic()
+      stopAudio()
+      await window.api?.voiceCall?.close(callId)
+      setCallId(null)
+      setStatus('idle')
+    }
+  }
+
+  const toggleMode = (next: VoiceMode): void => {
+    if (next === mode) {
+      return
+    }
+    if (mode === 'standby' && callId) {
+      void endCall()
+    }
+    if (mode === 'live' && liveCall.liveCallId) {
+      void liveCall.endLiveCall()
+    }
+    setErrorMessage(null)
+    setMode(next)
+  }
+
+  const handleSendManual = (): void => {
+    const text = inputText.trim()
+    if (!text) {
+      return
+    }
+    setInputText('')
+    const sent = dispatchToTerminal(text)
+    if (sent) {
+      toast.success(`Terkirim ke Pi CLI: "${text}"`)
+    }
+    setTranscript((prev) => [
+      ...prev,
+      {
+        id: `manual-${Date.now()}`,
+        role: 'user',
+        text,
+        sentToPty: sent,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ])
+  }
+
+  const saveKey = async (): Promise<void> => {
+    if (!apiKeyInput.trim()) {
+      return
+    }
+    try {
+      await window.api?.voiceCall?.saveGeminiApiKey(apiKeyInput.trim())
+      setApiKeyInput('')
+      setShowKeySetup(false)
+      await refreshKeyStatus()
+      toast.success('Gemini API key berhasil disimpan permanen!')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan key')
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
     const boot = async (): Promise<void> => {
@@ -357,38 +329,100 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const isConnected = status === 'listening' || status === 'speaking' || status === 'thinking'
 
+  const sharedHeader = (
+    <VoiceCallHeader
+      mode={mode}
+      onToggleMode={toggleMode}
+      apiKeyConfigured={apiKeyConfigured}
+      maskedKey={maskedKey}
+      showKeySetup={showKeySetup}
+      onToggleKeySetup={() => setShowKeySetup((v) => !v)}
+      apiKeyInput={apiKeyInput}
+      onApiKeyInputChange={setApiKeyInput}
+      onSaveKey={() => void saveKey()}
+    />
+  )
+
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
-      <VoiceCallControls
-        status={status}
-        isConnected={isConnected}
-        micListening={micListening}
-        micLevel={micLevel}
-        hasTranscript={transcript.length > 0}
-        errorMessage={errorMessage}
-        onClearTranscript={() => setTranscript([])}
-        agentId={agentId}
-        customVoice={customVoice}
-        speechRate={speechRate}
-        onAgentChange={handleAgentChange}
-        onCustomVoiceChange={handleCustomVoiceChange}
-        onCustomVoiceBlur={handleCustomVoiceBlur}
-        onSpeechRateChange={handleSpeechRateChange}
-        muted={muted}
-        onMuteToggle={toggleMute}
-      />
-
-      {/* Transcript Log */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
-        {transcript.map((item) => (
-          <VoiceCallBubble
-            key={item.id}
-            item={item}
-            onResendToPty={dispatchToTerminal}
-            onSpeakText={speakWithGemini}
+      {sharedHeader}
+      {mode === 'live' ? (
+        <LiveCallPanel
+          callId={liveCall.liveCallId}
+          status={liveCall.liveStatus}
+          muted={liveCall.liveMuted}
+          transcript={transcript}
+          errorMessage={errorMessage}
+          onToggleMute={() => liveCall.setLiveMuted((v) => !v)}
+          onToggleCall={() =>
+            void (liveCall.liveCallId ? liveCall.endLiveCall() : liveCall.startLiveCall())
+          }
+        />
+      ) : (
+        <>
+          <VoiceCallControls
+            status={status}
+            isConnected={isConnected}
+            micListening={micListening}
+            micLevel={micLevel}
+            hasTranscript={transcript.length > 0}
+            errorMessage={errorMessage}
+            onClearTranscript={() => setTranscript([])}
+            agentId={agentId}
+            customVoice={customVoice}
+            speechRate={speechRate}
+            onAgentChange={handleAgentChange}
+            onCustomVoiceChange={handleCustomVoiceChange}
+            onCustomVoiceBlur={handleCustomVoiceBlur}
+            onSpeechRateChange={handleSpeechRateChange}
+            muted={muted}
+            onMuteToggle={toggleMute}
           />
-        ))}
-      </div>
+          {/* Transcript Log */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+            {transcript.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-4">
+                <Mic className="size-8 stroke-[1.5] mb-2 opacity-50" />
+                <p className="font-medium text-foreground mb-1">Google Voice Standby</p>
+                <p className="text-[11px] leading-relaxed max-w-[220px]">
+                  Klik tombol di atas untuk standby. Begitu Anda bicara, suara akan ditranskrip dan
+                  langsung ditulis ke terminal Pi CLI. Respon Pi akan otomatis dibacakan kembali
+                  dengan suara Google.
+                </p>
+              </div>
+            ) : (
+              transcript.map((item) => (
+                <VoiceCallBubble
+                  key={item.id}
+                  item={item}
+                  onResendToPty={dispatchToTerminal}
+                  onSpeakText={speakWithGemini}
+                />
+              ))
+            )}
+          </div>
+          {/* Manual Input Footer */}
+          <div className="border-t border-border p-2 bg-card">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleSendManual()
+              }}
+              className="flex gap-1.5"
+            >
+              <Input
+                placeholder="Ketik prompt atau bicara…"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                className="h-8 text-xs flex-1"
+              />
+              <Button type="submit" size="sm" className="h-8 px-2.5" disabled={!inputText.trim()}>
+                <Send className="size-3.5" />
+              </Button>
+            </form>
+          </div>
+        </>
+      )}
     </div>
   )
 }
