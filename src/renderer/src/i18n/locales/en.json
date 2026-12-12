@@ -33939,11 +33939,17 @@
       "loading": "Memuat Live Call…"
     },
     "voiceAgent": {
-      "agent": "Agent Suara",
-      "custom": "Kustom",
-      "customVoice": "Nama Voice",
-      "tempo": "Tempo",
-      "processedSent": "Hasil proses dikirim ke chat"
+      "processedSent": "Hasil proses dikirim ke chat",
+      "settings": {
+        "agent": "Voice agent",
+        "custom": "Custom",
+        "customTag": "(custom)",
+        "customVoice": "Voice name",
+        "hint": "Agent and voice changes apply from the next call; tempo changes apply live to playback.",
+        "label": "{{name}} · {{rate}}×",
+        "tempo": "Tempo",
+        "title": "Voice agent settings"
+      }
     }
   },
   "hosts": {

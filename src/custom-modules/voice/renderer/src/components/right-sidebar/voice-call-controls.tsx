@@ -1,17 +1,9 @@
 import React from 'react'
 import { Mic, MicOff, Trash2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
-import { Slider } from '@/components/ui/slider'
 import { useTranslate } from '@/i18n/use-translate'
 import { VOICE_AGENT_PRESETS, VOICE_CUSTOM_AGENT_ID } from '../live-call/voice-agent-presets'
+import { VoiceSettingsDialog } from './voice-settings-dialog'
 import type { VoiceCallStatus } from '../../../../../../shared/voice-call-types'
 
 type ControlsProps = {
@@ -48,15 +40,37 @@ export function VoiceCallControls({
   onSpeechRateChange
 }: ControlsProps): React.JSX.Element {
   const t = useTranslate()
+  const preset = VOICE_AGENT_PRESETS.find((p) => p.id === agentId)
+  // Read-only summary of the current config, e.g. `Leda · 1.0×` or `Fenrir(custom) · 1.5×`.
+  const voiceLabel =
+    agentId === VOICE_CUSTOM_AGENT_ID
+      ? customVoice.trim()
+        ? `${customVoice.trim()}${t('custom.voiceAgent.settings.customTag', '(custom)')}`
+        : t('custom.voiceAgent.settings.custom', 'Custom')
+      : (preset?.voiceName ?? 'Leda')
+  const configLabel = t('custom.voiceAgent.settings.label', '{{name}} · {{rate}}×', {
+    name: voiceLabel,
+    rate: speechRate.toFixed(1)
+  })
   return (
     <>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-4 text-primary" />
-          <span className="text-sm font-medium">Google Voice (Pi Standby)</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="size-4 shrink-0 text-primary" />
+          <span className="text-sm font-medium">Google Voice</span>
+          <span className="truncate text-xs text-muted-foreground">{configLabel}</span>
+          <VoiceSettingsDialog
+            agentId={agentId}
+            customVoice={customVoice}
+            speechRate={speechRate}
+            onAgentChange={onAgentChange}
+            onCustomVoiceChange={onCustomVoiceChange}
+            onCustomVoiceBlur={onCustomVoiceBlur}
+            onSpeechRateChange={onSpeechRateChange}
+          />
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {hasTranscript && (
             <Button
               variant="ghost"
@@ -78,62 +92,6 @@ export function VoiceCallControls({
           <p className="text-[11px] leading-relaxed opacity-90">{errorMessage}</p>
         </div>
       )}
-
-      {/* Voice agent, custom voice & tempo */}
-      <div className="border-b border-border p-3 space-y-2 bg-muted/10">
-        <div className="flex items-center gap-2">
-          <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
-            {t('custom.voiceAgent.agent', 'Agent Suara')}
-          </label>
-          <Select value={agentId} onValueChange={onAgentChange}>
-            <SelectTrigger className="h-7 flex-1 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {VOICE_AGENT_PRESETS.map((preset) => (
-                <SelectItem key={preset.id} value={preset.id}>
-                  {preset.label}
-                </SelectItem>
-              ))}
-              <SelectItem value={VOICE_CUSTOM_AGENT_ID}>
-                {t('custom.voiceAgent.custom', 'Kustom')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {agentId === VOICE_CUSTOM_AGENT_ID && (
-          <div className="flex items-center gap-2">
-            <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
-              {t('custom.voiceAgent.customVoice', 'Nama Voice')}
-            </label>
-            <Input
-              value={customVoice}
-              onChange={(event) => onCustomVoiceChange(event.target.value)}
-              onBlur={onCustomVoiceBlur}
-              placeholder="mis. Zephyr, Kore, Charon…"
-              className="h-7 flex-1 text-xs"
-            />
-          </div>
-        )}
-
-        <div className="flex items-center gap-2">
-          <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
-            {t('custom.voiceAgent.tempo', 'Tempo')}
-          </label>
-          <Slider
-            value={[speechRate]}
-            min={0.5}
-            max={2}
-            step={0.1}
-            onValueChange={(values) => onSpeechRateChange(values[0] ?? 1)}
-            className="flex-1"
-          />
-          <span className="w-8 shrink-0 text-right text-[11px] text-muted-foreground">
-            {speechRate.toFixed(1)}×
-          </span>
-        </div>
-      </div>
 
       {/* Standby Buttons & VU */}
       <div className="border-b border-border p-3 space-y-3 bg-muted/20">

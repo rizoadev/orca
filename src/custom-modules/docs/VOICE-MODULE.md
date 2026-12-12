@@ -198,6 +198,14 @@ bahasa pengguna; jika tidak, agent menjawab small talk tanpa marker — dan pane
 
 Pilihan agent/voice baru diterapkan dengan restart koneksi Gemini Live (close + start).
 
+> 📌 **UI**: pilihan agent, input voice kustom, dan slider tempo kini ada di balik **modal
+> settings** yang dibuka dari icon gear `Settings2` di **header panel**, di samping wordmark
+> `Google Voice` (`voice-settings-dialog.tsx` dari baris header `voice-call-controls.tsx` —
+> i18n `custom.voiceAgent.settings.*`). Header juga menampilkan label read-only konfigurasi
+> saat ini di samping wordmark (mis. `Leda · 1.0×`, kustom: `Fenrir(custom) · 1.5×`;
+> teks `(Pi Standby)` lama di wordmark dihapus). Perubahan agent/voice dipersist dan berlaku
+> dari call berikutnya; tempo dipersist dan langsung berlaku live di playback.
+
 ### Tempo / Speech Rate (client-side)
 
 API Gemini Live `speechConfig` hanya mendukung `voiceName` + `language` — **tidak ada
