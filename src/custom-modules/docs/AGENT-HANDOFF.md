@@ -181,46 +181,62 @@ Lain-lain voice:
   `~/.orca/gemini-live-token.enc` (dekripsi hanya via Electron safeStorage).
   Pola: one-shot Electron di xvfb, jangan pernah print key.
 
-## 9. Deploy ke laptop / mesin lain
+## 9. Deploy ke laptop / mesin ini (procedure yang dipake 2026-12-12)
 
-- `runremote.sh` (root repo, untracked — milik user) menjalankan
-  **orca-server headless resmi** (tarball upstream, BUKAN build fork) di
-  remote via `orca-ide serve`. Env penting: `ORCA_VERSION` (pin),
-  `ORCA_PORT`, `ORCA_BIND`, `ORCA_SUPERVISE=1`, `ORCA_PAIRING_ADDRESS`.
-- Build fork ke laptop: semua linked T3 environment (label mesin) status
-  `unreachable` per 2026-12-12 — cek `t3_environment_links` dulu; kalau
-  laptop belum link, minta user link dulu sebelum push-build.
-- Keputusan "replace old" build di laptop = tanggung jawab user; agent jangan
-  hapus install lama tanpa instruksi eksplisit.
+Install Orca resmi di mesin ini = AppImage ter-extract di
+`~/.cache/orca/appimage/<hash>/<commit-hash>/` dengan:
+
+- `resources/app.asar` — tree repo (dev-tree) + `out/**` & `resources/**` marked UNPACKED
+- `resources/app.asar.unpacked/out/` — runtime code yang beneran dipake (disk)
+- launcher: `~/.local/bin/orca` → `launcher/orca-ide` → `launcher/installed` symlink →
+  `resources/bin/orca-ide` → exec electron + `out/main/daemon-entry.js`
+- **Gak butuh sudo**: semua file user-owned (~/.cache, ~/.local). (sudo pass 'r' cuma buat hal lain.)
+
+Swap fork (yang udah sukses 2026-12-12, commit `4ec20d2`):
+
+1. `pnpm build:desktop` (hasilkan out/ lengkap; main-process custom modules ke-bundle ke `out/main/main-runtime.js`)
+2. `node config/scripts/cli-build/build-cli.mjs` — WAJIB: menghasilkan `out/cli/index.js` + `out/cli/runtime/**` (tanpa ini launcher error "Cannot find module ./runtime/app-launch/packaged-cli-interpreter")
+3. Backup: `cp -a resources/app.asar backup-official-YYYYMMDD/app.asar-official`
+4. Buat package dir: ekstrak entry PACKED dari asar lama (skip yang unpacked) + taruh `out/` (repo, strip `*.map`) + `resources/` (repo) → `node_modules/.bin/asar pack <pkg> new.asar --unpack-dir out`
+   (pakai @electron/asar; `asar extract` CLI gagal karena file unpacked lama ke-prune Orca — lihat pitfall #7)
+5. `mv new.asar resources/app.asar`; `rsync -a --delete --exclude="*.map" out/ resources/app.asar.unpacked/out/`
+6. Restart daemon lama: `kill <pid orca-ide>` lalu `ORCA_BACKGROUND_LAUNCH=1 orca-ide open`; cek `tail ~/.config/orca/logs/daemon.log` (client-hello-accepted, tanpa error)
+7. Rollback: `cp backup/app.asar-official resources/app.asar` + kembalikan `.unpacked/out` dari backup
+
+PERHATIAN: mekanisme update resmi Orca (serve-appimage-update) bisa nge-download appimage resmi baru dan nge-overwrite hasil swap ini. Setelah Orca auto-update, swap ulang (atau set pin versi di settings kalau ada).
+
+`runremote.sh` (root repo, untracked) = jalankan orca-server headless resmi (tarball upstream, BUKAN build fork): `ORCA_VERSION= pin`, `ORCA_SUPERVISE=1`, dst. Semua linked T3 environment status `unreachable` per 2026-12-12.
 
 ## 10. State saat dokumen ini ditulis (update tiap handoff!)
 
-Commit terakhir: `ed77fc1f3d8` (chore i18n voice) + `2c05fe9ab42` (voice slim relay)
+Ditulis ulang 2026-12-12 ~09:00 WIB. Semua kerja sesi ini SUDAH commit & push
+(`origin/main` sampai `4ec20d28619`): `987bc7aaf38` (Jira create),
+`08b967a2e0a` + `2c05fe9ab42` (voice relay direct-submit + finalize),
+`ed77fc1f3d8` (i18n voice), `a6f6b6dbdfe` (bilingual presets + transcription
+bias), `4ec20d28619` (dokumen handoff ini).
 
-- `987bc7aaf38` (Jira create).
+Fakta terkini:
 
-* Uncommitted saat ini: `gemini-live-client.ts` + `voice-agent-presets.ts`
-  = work in-progress "bot bilingual ID/EN + tech context + transcription bias
-  (languageCodes + customVocabulary)" — worker codex; gate 16/16 sudah pass,
-  tinggal commit.
-
-Setelah commit batch berikutnya (bot bilingual + transcription bias):
-
-- Setup Gemini Live sekarang selalu kirim `inputAudioTranscription.languageCodes:
-  ['id-ID','en-US']`; `customVocabulary` (33 istilah dev) hanya untuk
-  transcribe-live models + `gemini-4-live` (sesuai docs: conversational biasing
-  terdokumentasi di Gemini 4 Live; `gemini-3.8-live` default TIDAK dapat
-  vocabulary — kalau mau bias kata di default, set `GEMINI_LIVE_MODEL` ke
-  model yang support).
-- Preset voice: mirror bahasa user (ID/EN) + konteks tech (build/riset/
-  coding/testing/AI). Custom instruction di-append kontrak shared, tidak replace.
-- Untracked yang JANGAN ke-commit: `.pi/`, `runremote.sh` (tools user),
-  `voice-check4.tmp.mjs` / script probe tmp.
-- Open decision: nyalakan distill filter lagi? (saat ini semua ucapan masuk
-  coding chat; small talk ikut). Model distill yang hidup: `gemini-3.5-flash-lite`.
-- Keputusan desain terakhir: relay = direct submit (tanpa marker), karena
-  pipeline distill dulu mati total (model 404) dan user memilih
-  "semua masuk lebih baik daripada nol".
+- Working tree bersih (untracked cuma: `.pi/`, `runremote.sh`,
+  `voice-check4.tmp.mjs` — tools user, JANGAN ke-commit).
+- Voice relay = **direct submit** (tanpa distill): semua `userUtteranceFinal`
+  masuk queue coding chat; small talk ikut. Open decision: nyalakan distill
+  filter lagi? (`gemini-3.5-flash-lite` terverifikasi hidup 2026-12-12; model
+  lama `gemini-2.5-flash` = 404 mati). Dead code distill: `voice-relay-distill.ts`
+  - IPC `distillVoiceRelay` — bisa dibersihkan kalau direct submit permanen.
+- Bot voice: bilingual ID/EN + tech context; `languageCodes ['id-ID','en-US']`
+  selalu dikirim; `customVocabulary` (33 istilah dev) hanya untuk
+  transcribe-live models + `gemini-4-live` (default `gemini-3.8-live` TIDAK
+  support per docs — kalau mau bias kata di default, set `GEMINI_LIVE_MODEL`).
+- Jira: tab di Issues panel + create + close/done + detail sheet; binding
+  `Repo.defaultJiraProject`; i18n key Jira sudah di en.json.
+- **Install laptop (MESIN INI) sudah diganti build fork** hari ini:
+  `~/.cache/orca/appimage/e46f2939986486d474884c67/19476152348333360eee0d15/`
+  = asar 20M (repo tree packed; out marked unpacked) +
+  `app.asar.unpacked/out` = fork (476M, tanpa .map). Daemon sudah restart
+  & mem-serve fork; backup official di `backup-official-20261212/app.asar-official`.
+  Procedure + rollback: section 9. RISK: Orca auto-update resmi bisa
+  overwrite install ini — re-swap setelah update (atau pin versi).
 
 ## 11. Pitfall yang sudah memakan waktu (jangan ulangi)
 
@@ -239,6 +255,14 @@ Setelah commit batch berikutnya (bot bilingual + transcription bias):
    (sync:localization-catalog) — kalau nggak, extraction gate gagal.
 6. Jangan klaim "sudah kerja" tanpa bukti runtime (CDP/log/test). Format
    "STEP X PASSED: <evidence>" adalah konvensi kerja step-by-step di repo ini.
+7. `asar extract` (CLI @electron/asar) GAGAL di asar Orca resmi: entry
+   unpacked-nya (out/**) banyak yang sudah di-prune dari disk → ENOENT.
+   Ekstrak manual entry packed saja (script one-off pake `getRawHeader` +
+   `extractFile`, skip `unpacked:true`).
+8. `build:desktop` saja TIDAK cukup buat install — `out/cli/index.js` +
+   `out/cli/runtime/**` baru ada setelah `build-cli.mjs` (bagian `build:cli`).
+9. CLI `asar pack` multiple `--unpack-dir` saling overwrite (yang terakhir
+   menang); Orca cuma perlu `--unpack-dir out` (resources boleh packed).
 
 ## 12. Index dokumen
 
