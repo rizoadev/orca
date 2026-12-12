@@ -12,20 +12,15 @@ export type VoiceAgentPreset = {
 }
 
 /**
- * Processed-result relay contract: when the user's utterance contains an actionable
- * request, the agent's spoken reply must begin with this marker, followed by a single
- * concise action-oriented instruction (in the user's language) that the panel submits
- * to the host chat session. Without the marker (or with an empty tail) nothing is relayed.
+ * Shared role contract for every preset: the agent is a concise voice front-end for a
+ * coding agent. It converses naturally and never speaks a marker — the app distills the
+ * actionable part of each exchange out-of-band (see `voice-relay-distill.ts` and docs).
  */
-export const VOICE_RELAY_MARKER = 'RELAY'
-
-const RELAY_CONTRACT = (languageNote: string): string =>
+const VOICE_FRONTEND_CONTRACT = (languageNote: string): string =>
   [
     languageNote,
-    'Kamu adalah front-end suara bagi coding agent. Kamu TIDAK mengerjakan tugas apa pun sendiri; kamu hanya memproses permintaan.',
-    'Jawab singkat dan natural (maksimal 1-2 kalimat).',
-    `Jika ucapan pengguna berisi request yang actionable (coding, bugfix, riset, dsb.), mulailah balasanmu dengan kata '${VOICE_RELAY_MARKER}' lalu sebutkan SATU instruksi singkat, padat, dan berorientasi aksi dalam bahasa pengguna, yang akan diteruskan apa adanya ke coding agent.`,
-    `Jika tidak ada request actionable (small talk atau pertanyaan padamu), jawab santai dan JANGAN memulai dengan kata '${VOICE_RELAY_MARKER}'.`
+    'Kamu adalah front-end suara bagi coding agent. Kamu TIDAK mengerjakan tugas apa pun sendiri; kamu hanya memproses dan menanggapi permintaan secara natural.',
+    'Jawab singkat dan natural (maksimal 1-2 kalimat).'
   ].join(' ')
 
 export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
@@ -35,7 +30,7 @@ export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
     voiceName: 'Leda',
     systemInstruction: [
       'Kamu Leda, manager IT yang santai dan ramah, ngobrol dalam Bahasa Indonesia dengan gaya kasual.',
-      RELAY_CONTRACT('Ngobrol dalam Bahasa Indonesia.')
+      VOICE_FRONTEND_CONTRACT('Ngobrol dalam Bahasa Indonesia.')
     ].join(' ')
   },
   {
@@ -44,7 +39,7 @@ export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
     voiceName: 'Fenrir',
     systemInstruction: [
       'Kamu Fenne, asisten yang sangat ringkas dan to the point: langsung ke inti, tanpa basa-basi, dalam Bahasa Indonesia.',
-      RELAY_CONTRACT('Ngobrol dalam Bahasa Indonesia dengan gaya singkat dan langsung.')
+      VOICE_FRONTEND_CONTRACT('Ngobrol dalam Bahasa Indonesia dengan gaya singkat dan langsung.')
     ].join(' ')
   },
   {
@@ -53,7 +48,7 @@ export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
     voiceName: 'Puck',
     systemInstruction: [
       'You are Puck, a neutral, friendly voice assistant conversing in English.',
-      RELAY_CONTRACT("Converse in English, matching the user's language for relayed instructions.")
+      VOICE_FRONTEND_CONTRACT("Converse in English, matching the user's language.")
     ].join(' ')
   }
 ]
@@ -63,34 +58,8 @@ export const VOICE_CUSTOM_AGENT_ID = 'custom'
 /** systemInstruction for the free-text custom-voice option. */
 export const VOICE_CUSTOM_INSTRUCTION = [
   'Kamu asisten suara netral.',
-  RELAY_CONTRACT('Gunakan bahasa yang sama dengan pengguna.')
+  VOICE_FRONTEND_CONTRACT('Gunakan bahasa yang sama dengan pengguna.')
 ].join(' ')
-
-/**
- * Extract the processed result from an agent's final transcript on turnComplete:
- * the text after the last RELAY marker. Null when the marker is absent or the tail
- * is empty (the agent flagged nothing actionable), in which case nothing is relayed.
- */
-export function extractProcessedRelayText(agentText: string): string | null {
-  const text = agentText.trim()
-  if (!text) {
-    return null
-  }
-  const re = new RegExp(`\\b${VOICE_RELAY_MARKER}\\b`, 'gi')
-  let last: RegExpExecArray | null = null
-  let match: RegExpExecArray | null
-  while ((match = re.exec(text)) !== null) {
-    last = match
-  }
-  if (!last) {
-    return null
-  }
-  const tail = text
-    .slice(last.index + VOICE_RELAY_MARKER.length)
-    .replace(/^\s*[\p{P}\p{S}\p{Z}]+/u, '')
-    .trim()
-  return tail || null
-}
 
 export function resolveVoiceAgent(args: { agentId?: string; customVoice?: string }): {
   voice: string

@@ -3,16 +3,14 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { useVoiceChatRelay } from '../live-call/voice-chat-relay-context'
+import { runDistillAndRelay } from '../live-call/voice-distill-relay'
 import { useAudioPlayback } from '../../hooks/use-audio-playback'
 import { useVoiceMic } from '../../hooks/use-voice-mic'
-import { usePiTerminalWatcher } from '../../hooks/use-pi-terminal-watcher'
+import { useVoicePiSummary } from '../../hooks/use-voice-pi-summary'
 import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
 import { VoiceCallControls } from './voice-call-controls'
-import {
-  VOICE_CUSTOM_AGENT_ID,
-  extractProcessedRelayText,
-  resolveVoiceAgent
-} from '../live-call/voice-agent-presets'
+import { playCallChime } from '../../hooks/voice-call-chime'
+import { VOICE_CUSTOM_AGENT_ID, resolveVoiceAgent } from '../live-call/voice-agent-presets'
 import type {
   VoiceCallEvent,
   VoiceCallStatus,
@@ -30,7 +28,18 @@ export function VoiceCallPanel(): React.JSX.Element {
   const [customVoice, setCustomVoice] = useState('')
   const [speechRate, setSpeechRate] = useState(1)
   const prefsLoadedRef = useRef(false)
-  const lastAgentTextRef = useRef<string | null>(null)
+  // Live API ships output-transcription deltas, not cumulative text: accumulate the agent's
+  // reply per turn and extract it only at the first turnComplete (the reply to the utterance).
+  const agentAccumRef = useRef('')
+  const lastUserTextRef = useRef('')
+  const pendingDistillRef = useRef(false)
+  // User mute, independent of the echo gate: hold your mic without stopping the call.
+  const mutedRef = useRef(false)
+  const [muted, setMuted] = useState(false)
+  // One-time "actionable but no host chat to relay into" notice.
+  const noTargetNotifiedRef = useRef(false)
+  // Previous status, to fire the "AI live ready" chime only on the connecting → listening hop.
+  const prevStatusRef = useRef<VoiceCallStatus | null>(null)
 
   const activeTabId = useAppStore((s) => s.activeTabId)
   const activePtyId = useAppStore((s) =>
@@ -39,33 +48,34 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const micGateRef = useRef(true)
 
-  const { enqueue: playAudio, stop: stopAudio } = useAudioPlayback(speechRate)
+  const { enqueue: playAudio, stop: stopAudio, playingRef } = useAudioPlayback(speechRate)
   const {
     listening: micListening,
     level: micLevel,
+    error: micError,
     start: startMic,
     stop: stopMic
-  } = useVoiceMic({ callId, gateRef: micGateRef })
+  } = useVoiceMic({ callId, gateRef: micGateRef, mutedRef, playbackRef: playingRef })
+
+  useEffect(() => {
+    if (micError) {
+      setErrorMessage(micError)
+      toast.error(micError)
+    }
+  }, [micError])
 
   const autoSendRef = useRef(autoSendToTerminal)
   autoSendRef.current = autoSendToTerminal
 
-  const autoSpeakRef = useRef(autoSpeakPiResponse)
-  autoSpeakRef.current = autoSpeakPiResponse
-
   const callIdRef = useRef(callId)
   callIdRef.current = callId
 
-  const lastSpokenRef = useRef<{ key: string; at: number } | null>(null)
   const lastUtteranceRef = useRef<{ text: string; at: number } | null>(null)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
   const relay = useVoiceChatRelay()
   const t = useTranslate()
-  const baselineRef = useRef<string | null>(null)
-  const armedRef = useRef(false)
-  const prevIsWorkingRef = useRef<boolean>(false)
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -73,79 +83,12 @@ export function VoiceCallPanel(): React.JSX.Element {
     }
   }, [transcript])
 
-  const speakWithGemini = useCallback((textToSummarize: string): void => {
-    const currentCallId = callIdRef.current
-    if (!currentCallId) {
-      return
-    }
-    const dedupeKey = textToSummarize.slice(0, 200)
-    const last = lastSpokenRef.current
-    if (last && last.key === dedupeKey && Date.now() - last.at < 5000) {
-      return
-    }
-    lastSpokenRef.current = { key: dedupeKey, at: Date.now() }
-    const prompt = `Berikut hasil respon dari terminal Pi CLI:\n\n${textToSummarize.slice(
-      0,
-      1200
-    )}\n\nSampaikan ringkasan hasilnya dengan suara secara singkat, padat, dan jelas (1-2 kalimat saja dalam Bahasa Indonesia).`
-    void window.api?.voiceCall?.sendText(currentCallId, prompt)
-  }, [])
-
-  useEffect(() => {
-    if (!relay) {
-      return
-    }
-    const wasWorking = prevIsWorkingRef.current
-    const lastText = relay.lastAssistantText
-    if (
-      armedRef.current &&
-      wasWorking &&
-      !relay.isWorking &&
-      lastText &&
-      lastText !== baselineRef.current
-    ) {
-      if (autoSpeakRef.current) {
-        speakWithGemini(lastText)
-      }
-      baselineRef.current = lastText
-      armedRef.current = false
-    }
-    if (!relay.isWorking && !armedRef.current && lastText && lastText !== baselineRef.current) {
-      baselineRef.current = lastText
-    }
-    prevIsWorkingRef.current = relay.isWorking
-  }, [relay, speakWithGemini])
-
-  const handlePiResponse = useCallback(
-    (cleanedOutput: string): void => {
-      const now = new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      })
-
-      setTranscript((prev) => [
-        ...prev,
-        {
-          id: `pi-${Date.now()}`,
-          role: 'pi',
-          text: cleanedOutput,
-          timestamp: now
-        }
-      ])
-
-      toast.info('Pi CLI telah menyelesaikan respon.')
-
-      if (autoSpeakRef.current && callIdRef.current) {
-        speakWithGemini(cleanedOutput)
-      }
-    },
-    [speakWithGemini]
-  )
-
-  const { markPromptSent } = usePiTerminalWatcher({
+  const { markPromptSent, armedRef, speakWithGemini } = useVoicePiSummary({
+    callId,
     activePtyId,
-    onPiResponse: handlePiResponse
+    relay,
+    autoSpeak: autoSpeakPiResponse,
+    setTranscript
   })
 
   const dispatchToTerminal = useCallback(
@@ -164,14 +107,24 @@ export function VoiceCallPanel(): React.JSX.Element {
     [markPromptSent]
   )
 
+  const toggleMute = useCallback((): void => {
+    mutedRef.current = !mutedRef.current
+    setMuted(mutedRef.current)
+  }, [])
+
   useEffect(() => {
     if (!window.api?.voiceCall?.onEvent) {
       return
     }
     const off = window.api.voiceCall.onEvent((event: VoiceCallEvent) => {
       switch (event.type) {
-        case 'status':
+        case 'status': {
+          const prevStatus = prevStatusRef.current
+          prevStatusRef.current = event.status
           setStatus(event.status)
+          if (prevStatus === 'connecting' && event.status === 'listening') {
+            playCallChime('ready')
+          }
           if (event.status === 'listening') {
             setErrorMessage(null)
             micGateRef.current = true
@@ -185,6 +138,7 @@ export function VoiceCallPanel(): React.JSX.Element {
             }
           }
           break
+        }
 
         case 'userUtteranceFinal': {
           const now = Date.now()
@@ -193,6 +147,10 @@ export function VoiceCallPanel(): React.JSX.Element {
             break
           }
           lastUtteranceRef.current = { text: event.text, at: now }
+          // Fresh user turn: reset per-turn accumulation and mark the next turnComplete for distill.
+          agentAccumRef.current = ''
+          lastUserTextRef.current = event.text
+          pendingDistillRef.current = true
           if (relay) {
             // The raw utterance is never queued as-is; only the agent's processed result
             // is relayed to the host chat (see the turnComplete branch below).
@@ -236,8 +194,8 @@ export function VoiceCallPanel(): React.JSX.Element {
 
         case 'agentTranscript':
           if (event.text) {
-            // Live API transcripts are cumulative; the newest event holds the full reply so far.
-            lastAgentTextRef.current = event.text
+            // Live API ships output-transcription deltas, so accumulate the reply for the turn.
+            agentAccumRef.current += event.text
           }
           setTranscript((prev) => {
             const last = prev.at(-1)
@@ -264,13 +222,33 @@ export function VoiceCallPanel(): React.JSX.Element {
 
         case 'turnComplete': {
           micGateRef.current = true
-          const agentText = lastAgentTextRef.current ?? ''
-          lastAgentTextRef.current = null
-          const processed = extractProcessedRelayText(agentText)
-          if (processed && relay) {
-            const ok = relay.submitPrompt(processed)
-            armedRef.current = ok !== false
-            toast.success(t('custom.voiceAgent.processedSent', 'Hasil proses dikirim ke chat'))
+          const reply = agentAccumRef.current
+          agentAccumRef.current = ''
+          // Only distill+relay the agent's first reply to the user utterance, never the
+          // follow-up "speak the host's answer" summary turns.
+          if (pendingDistillRef.current) {
+            pendingDistillRef.current = false
+            void runDistillAndRelay({
+              relay,
+              t,
+              setTranscript,
+              userUtterance: lastUserTextRef.current,
+              agentReply: reply,
+              onArmed: (armed) => {
+                armedRef.current = armed
+              },
+              onNoTarget: () => {
+                if (!noTargetNotifiedRef.current) {
+                  noTargetNotifiedRef.current = true
+                  toast(
+                    t(
+                      'custom.voiceAgent.noTarget',
+                      'Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.'
+                    )
+                  )
+                }
+              }
+            })
           }
           break
         }
@@ -280,7 +258,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     return () => {
       off()
     }
-  }, [relay, t, dispatchToTerminal, playAudio, startMic, stopMic])
+  }, [relay, t, dispatchToTerminal, playAudio, startMic, stopMic, armedRef])
 
   const statusRef = useRef<VoiceCallStatus>(status)
   statusRef.current = status
@@ -315,6 +293,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     setStatus('connecting')
     setErrorMessage(null)
     try {
+      playCallChime('start')
       await window.api?.voiceCall?.start(newId, {
         voice: resolved.voice,
         systemInstruction: resolved.systemInstruction
@@ -414,6 +393,8 @@ export function VoiceCallPanel(): React.JSX.Element {
         onCustomVoiceChange={handleCustomVoiceChange}
         onCustomVoiceBlur={handleCustomVoiceBlur}
         onSpeechRateChange={handleSpeechRateChange}
+        muted={muted}
+        onMuteToggle={toggleMute}
       />
 
       {/* Transcript Log */}

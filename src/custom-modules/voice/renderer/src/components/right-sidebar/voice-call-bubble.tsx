@@ -8,6 +8,8 @@ export type TranscriptEntry = {
   text: string
   sentToPty?: boolean
   timestamp: string
+  /** Distill outcome for this user exchange: the distilled instruction (if actionable) or a skip. */
+  relay?: { submit?: string; skipped: boolean }
 }
 
 type Props = {
@@ -33,11 +35,11 @@ export function VoiceCallBubble({ item, onResendToPty, onSpeakText }: Props): Re
           ) : (
             <span className="text-muted-foreground">Prompt suara</span>
           )}
-          {onResendToPty && (
+          {onResendToPty && !item.relay?.skipped && (
             <button
               type="button"
               className="text-primary hover:underline font-medium"
-              onClick={() => onResendToPty(item.text)}
+              onClick={() => onResendToPty(item.relay?.submit ?? item.text)}
             >
               Kirim ulang
             </button>

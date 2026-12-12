@@ -41,6 +41,25 @@ export type VoiceCallEvent =
   /** Turn completed. */
   | { type: 'turnComplete' }
 
+/**
+ * Quiet distill relay: a voice exchange handed to a text-only Gemini model so it can
+ * distill the user's actionable instruction (or decide there is none). Nothing is relayed
+ * to the host chat unless the distill produces a non-empty `submit`.
+ */
+export type VoiceDistillArgs = {
+  userUtterance: string
+  agentReply: string
+}
+
+export type VoiceDistillResult = {
+  /** The distilled one-line instruction, when the exchange contained something actionable. */
+  submit?: string
+  /** True when nothing actionable was found (or distill could not run). */
+  skipped: boolean
+  /** A bounded diagnostic for a skipped distill request. */
+  reason?: string
+}
+
 export type VoiceCallApi = {
   getKeyStatus: () => Promise<VoiceCallKeyStatus>
   saveGeminiApiKey: (key: string) => Promise<{ configured: boolean }>
@@ -54,4 +73,6 @@ export type VoiceCallApi = {
   onEvent: (handler: (event: VoiceCallEvent) => void) => () => void
   getVoicePrefs: () => Promise<VoicePrefs>
   saveVoicePrefs: (prefs: VoicePrefs) => Promise<void>
+  /** Distill a voice exchange into an actionable instruction for the host chat (or SKIP). */
+  distillVoiceRelay: (args: VoiceDistillArgs) => Promise<VoiceDistillResult>
 }

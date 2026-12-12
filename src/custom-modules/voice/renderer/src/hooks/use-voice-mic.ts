@@ -3,10 +3,14 @@ import micWorkletUrl from '../voice/mic-worklet.mjs?url'
 
 export function useVoiceMic({
   callId,
-  gateRef
+  gateRef,
+  mutedRef,
+  playbackRef
 }: {
   callId: string | null
   gateRef?: { current: boolean }
+  mutedRef?: { current: boolean }
+  playbackRef?: { current: boolean }
 }) {
   const [listening, setListening] = useState(false)
   const [level, setLevel] = useState(0)
@@ -53,6 +57,7 @@ export function useVoiceMic({
         window.AudioContext ??
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       const ac = new Ctor()
+      await ac.resume()
       await ac.audioWorklet.addModule(micWorkletUrl)
       const source = ac.createMediaStreamSource(stream)
       const node = new AudioWorkletNode(ac, 'orca-mic-proc')
@@ -61,7 +66,8 @@ export function useVoiceMic({
         if (d.kind === 'vumeter') {
           setLevel(Math.min(1, (d.level ?? 0) * 12))
         } else if (d.kind === 'audio' && d.data) {
-          if (gateRef && !gateRef.current) {
+          // Echo gate: the agent's own voice. Mute: the user held the mic (call stays live).
+          if ((gateRef && !gateRef.current) || mutedRef?.current || playbackRef?.current) {
             return
           }
           window.api?.voiceCall?.sendAudioChunk(callId, d.data)
@@ -83,7 +89,7 @@ export function useVoiceMic({
       stop()
       setError('Mic tidak bisa diakses (cek izin mikrofon).')
     }
-  }, [callId, stop, gateRef])
+  }, [callId, stop, gateRef, mutedRef, playbackRef])
 
   const toggle = useCallback((): void => {
     if (listeningRef.current) {

@@ -49,14 +49,17 @@ src/custom-modules/voice/
 │   └── voice/
 │       ├── gemini-api-key-store.ts        ← Penyimpanan API key aman (safeStorage)
 │       ├── gemini-live-client.ts          ← WebSocket client ke Gemini Live
-│       └── voice-call-session.ts          ← State orchestrator sesi voice
+│       ├── voice-call-session.ts          ← State orchestrator sesi voice
+│       ├── voice-relay-distill.ts         ← Quiet distill: REST generateContent text-only
+│       └── voice-distill-parse.ts         ← parseDistillResult (pure, target test invariant)
 ├── renderer/src/
 │   ├── voice/
 │   │   └── mic-worklet.mjs                ← AudioWorklet 16kHz linear resampling + VAD
 │   ├── hooks/
-│   │   ├── use-voice-mic.ts               ← Hook mikrofon hands-free
+│   │   ├── use-voice-mic.ts               ← Hook mikrofon hands-free (+ mute gate)
 │   │   ├── use-audio-playback.ts          ← Web Audio gapless player untuk suara Gemini
-│   │   └── use-pi-terminal-watcher.ts     ← Deteksi selesai-nya respon Pi CLI di terminal
+│   │   ├── use-pi-terminal-watcher.ts     ← Deteksi selesai-nya respon Pi CLI di terminal
+│   │   └── voice-call-chime.ts            ← Chime Web Audio (ding start / AI ready)
 │   └── components/
 │       ├── right-sidebar/
 │       │   └── VoiceCallPanel.tsx         ← UI panel: visualizer, toggle standby, auto-send Pi, transcript
@@ -185,16 +188,48 @@ Panel Live Call punya **agent switch** — preset data-driven di
 `voice` + `systemInstruction` preset dipilih diteruskan lewat args `start()`
 (`VoiceCallStartArgs`); fallback ke prefs tersimpan, lalu `Leda`.
 
-### Kontrak Processed-Result Relay
+### Quiet Distill Relay (auto-submit, tanpa marker)
 
-Transkrip mentah ucapan pengguna **tidak pernah** masuk ke queue chat mentah. Hanya
-**hasil olahan voice agent** yang dikirim ke sesi chat host: tiap `turnComplete`, panel
-mengambil transkrip agent terakhir (cumulative `outputTranscription`) dan mengekstrak teks
-setelah marker `RELAY` (`extractProcessedRelayText`). Kontraknya tertanam di
-`systemInstruction` tiap preset: jika ucapan pengguna berisi request actionable, agent
-memulai balasan dengan kata `RELAY` + SATU instruksi singkat berorientasi aksi dalam
-bahasa pengguna; jika tidak, agent menjawab small talk tanpa marker — dan panel
-**tidak mengirim apa-apa**.
+Transkrip mentah ucapan pengguna **tidak pernah** masuk ke sesi chat host, dan agent
+**tidak pernah** mengucapkan marker apa pun (mesin `RELAY` lama sudah dihapus). Alurnya:
+
+1. Tiap `userUtteranceFinal` menandai exchange baru; panel **mengakumulasi** transkrip
+   agent per-turn (`outputTranscription` itu delta, bukan cumulative). Ref reset saat
+   ucapan user baru + dikosongkan tiap `turnComplete`.
+2. Pada `turnComplete` **pertama** setelah ucapan (balasan langsung agent, bukan ringkasan
+   follow-up "bacakan hasil host"), panel memanggil distill di proses main:
+   `window.api.voiceCall.distillVoiceRelay({ userUtterance, agentReply })`.
+3. Distill (`main/voice/voice-relay-distill.ts`) memanggil model Gemini **text-only** via
+   REST `generateContent` (endpoint family yang sama dengan Live client, key tersimpan yang
+   sama). Model default **`gemini-2.5-flash`** (murah + cepat; cukup untuk satu baris
+   distilasi tiap turn), override lewat env **`GEMINI_DISTILL_MODEL`**. Prompt meminta model
+   memutuskan: jika ucapan user berisi request actionable untuk coding agent → balas **hanya**
+   instruksinya (satu baris, bahasa user, tanpa preamble/quote/marker); jika tidak → balas
+   persis `SKIP`.
+4. Balasan di-parse fungsi PURE `parseDistillResult` (`main/voice/voice-distill-parse.ts`,
+   target **test invariant** — parser yang jika meleset akan membocorkan prompt mentah):
+   `SKIP` (case-insensitif, toleran tanda baca/quote), kosong, atau tak bisa parse → skip;
+   selain itu → instruksi (preamble/quote dibuang). **Tidak ada jalur yang mengembalikan teks
+   mentah.**
+5. Jika ada `submit` **dan** ada host chat (relay) → `relay.submitPrompt(submit)`
+   (`transport.send`, mendarat sebagai pesan **USER** di sesi host, lalu agent host membalas).
+   `submit` + **tanpa** host chat (panel sidebar standalone) → notice one-time
+   `custom.voiceAgent.noTarget`. Jika `submitPrompt` return `false`/`'queued'` → notice tenang
+   `custom.voiceAgent.queued`. Jika skip/kosong → **tidak mengirim apa-apa** (sunyi).
+
+> 📌 "Kirim ulang" di baris user mengirim hasil **distilled** (bukan raw) saat ada instruksi;
+> saat exchange skip, tombolnya disembunyikan — kontrak "hanya hasil olahan yang masuk chat,
+> dan kalau tidak ada yang actionable, tidak ada yang masuk".
+
+### Mute & Chime
+
+- **Mute (tanpa stop call)**: tombol `MicOff` di header panel menahan audio mic Anda **tanpa
+  memutus koneksi Live** — agent + TTS-nya tetap hidup. Mute ortogonal terhadap "echo gate"
+  otomatis: audio hanya diteruskan kalau gate terbuka **dan** user tidak mute (`use-voice-mic.ts`
+  membaca `gateRef` + `mutedRef`). VU-meter berlabel "Mute" saat aktif.
+- **Chime (ding)**: `voice-call-chime.ts` mensintesis blip Web Audio (tanpa aset; context
+  terpisah dari TTS playback). Blip tunggal saat call di-initiasi (`startCall`), chime
+  2-nada saat status melompat `connecting → listening` ("AI live ready").
 
 Pilihan agent/voice baru diterapkan dengan restart koneksi Gemini Live (close + start).
 

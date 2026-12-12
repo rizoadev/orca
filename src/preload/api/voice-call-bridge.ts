@@ -3,6 +3,7 @@ import type {
   VoiceCallApi,
   VoiceCallEvent,
   VoiceCallStartArgs,
+  VoiceDistillArgs,
   VoicePrefs
 } from '../../shared/voice-call-types'
 
@@ -21,6 +22,8 @@ export const voiceCallBridge: VoiceCallApi = {
   sendAudioStreamEnd: (callId: string) => ipcRenderer.send('voiceCall:audioStreamEnd', callId),
   getVoicePrefs: () => ipcRenderer.invoke('voiceCall:getVoicePrefs'),
   saveVoicePrefs: (prefs: VoicePrefs) => ipcRenderer.invoke('voiceCall:saveVoicePrefs', prefs),
+  distillVoiceRelay: (args: VoiceDistillArgs) =>
+    ipcRenderer.invoke('voiceCall:distillVoiceRelay', args),
   onEvent: (handler: (event: VoiceCallEvent) => void) => {
     const listener = (_event: unknown, data: VoiceCallEvent) => handler(data)
     ipcRenderer.on('voiceCall:event', listener)

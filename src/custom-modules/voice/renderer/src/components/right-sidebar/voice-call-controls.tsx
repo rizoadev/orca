@@ -11,9 +11,11 @@ type ControlsProps = {
   isConnected: boolean
   micListening: boolean
   micLevel: number
+  muted: boolean
   hasTranscript: boolean
   errorMessage?: string | null
   onClearTranscript: () => void
+  onMuteToggle: () => void
   agentId: string
   customVoice: string
   speechRate: number
@@ -28,9 +30,11 @@ export function VoiceCallControls({
   isConnected,
   micListening,
   micLevel,
+  muted,
   hasTranscript,
   errorMessage,
   onClearTranscript,
+  onMuteToggle,
   agentId,
   customVoice,
   speechRate,
@@ -71,6 +75,20 @@ export function VoiceCallControls({
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant={muted ? 'secondary' : 'ghost'}
+            size="icon"
+            className="size-7"
+            title={muted ? 'Mute off' : 'Mute mic'}
+            aria-label={muted ? 'Mute off' : 'Mute mic'}
+            onClick={onMuteToggle}
+          >
+            {muted ? (
+              <MicOff className="size-3.5 text-destructive" />
+            ) : (
+              <Mic className="size-3.5 text-muted-foreground" />
+            )}
+          </Button>
           {hasTranscript && (
             <Button
               variant="ghost"
@@ -118,17 +136,24 @@ export function VoiceCallControls({
 
           {isConnected && (
             <div className="flex items-center gap-1.5">
-              {micListening ? (
-                <Mic className="size-3.5 text-emerald-500" />
+              {muted ? (
+                <>
+                  <MicOff className="size-3.5 text-destructive" />
+                  <span className="text-[10px] font-medium text-destructive">Mute</span>
+                </>
+              ) : micListening ? (
+                <>
+                  <Mic className="size-3.5 text-emerald-500" />
+                  <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500 transition-all duration-75"
+                      style={{ width: `${Math.min(100, Math.round(micLevel * 100))}%` }}
+                    />
+                  </div>
+                </>
               ) : (
                 <MicOff className="size-3.5 text-muted-foreground" />
               )}
-              <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 transition-all duration-75"
-                  style={{ width: `${Math.min(100, Math.round(micLevel * 100))}%` }}
-                />
-              </div>
             </div>
           )}
         </div>

@@ -33940,6 +33940,8 @@
     },
     "voiceAgent": {
       "processedSent": "Hasil proses dikirim ke chat",
+      "queued": "Instruksi diantrikan ke chat.",
+      "noTarget": "Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.",
       "settings": {
         "agent": "Voice agent",
         "custom": "Custom",

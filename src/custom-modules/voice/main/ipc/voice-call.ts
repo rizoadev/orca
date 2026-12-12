@@ -3,6 +3,8 @@ import type {
   VoiceCallEvent,
   VoiceCallKeyStatus,
   VoiceCallStartArgs,
+  VoiceDistillArgs,
+  VoiceDistillResult,
   VoicePrefs
 } from '../../../../shared/voice-call-types'
 import {
@@ -20,6 +22,7 @@ import {
   voiceCallStop
 } from '../voice/voice-call-session'
 import { getVoicePrefs, saveVoicePrefs } from '../voice/voice-prefs-store'
+import { distillVoiceRelay } from '../voice/voice-relay-distill'
 
 function emitToSender(sender: WebContents, event: VoiceCallEvent): void {
   if (sender.isDestroyed()) {
@@ -38,6 +41,7 @@ export function registerVoiceCallHandlers(): void {
   ipcMain.removeHandler('voiceCall:sendText')
   ipcMain.removeHandler('voiceCall:getVoicePrefs')
   ipcMain.removeHandler('voiceCall:saveVoicePrefs')
+  ipcMain.removeHandler('voiceCall:distillVoiceRelay')
 
   ipcMain.handle('voiceCall:getKeyStatus', (): VoiceCallKeyStatus => {
     const configured = hasGeminiApiKey()
@@ -103,6 +107,17 @@ export function registerVoiceCallHandlers(): void {
   ipcMain.handle('voiceCall:saveVoicePrefs', (_event, prefs: VoicePrefs) => {
     saveVoicePrefs(prefs ?? {})
   })
+
+  ipcMain.handle(
+    'voiceCall:distillVoiceRelay',
+    (_event, args: VoiceDistillArgs): Promise<VoiceDistillResult> =>
+      distillVoiceRelay(
+        args ?? {
+          userUtterance: '',
+          agentReply: ''
+        }
+      )
+  )
 
   // Fast-path one-way sends for streaming mic PCM audio
   ipcMain.removeAllListeners('voiceCall:audioChunk')
