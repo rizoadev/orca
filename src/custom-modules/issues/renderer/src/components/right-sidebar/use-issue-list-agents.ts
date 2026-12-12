@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { filterEnabledTuiAgents } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { listedAgentIds } from '../../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { useAppStore } from '@/store'
 
@@ -53,6 +53,6 @@ export function useIssueListAgents(connectionId: string | null | undefined): {
     }
   }, [connectionId])
 
-  const agents = filterEnabledTuiAgents(detected, disabledAgents ?? [])
+  const agents = listedAgentIds({ detected, disabled: disabledAgents })
   return { agents, detectingAgents }
 }

@@ -10,7 +10,7 @@ import { createOrchestrationTaskFromIssue } from '@/lib/issue-to-orchestration-t
 import { useAppStore } from '@/store'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
 import { translate } from '@/i18n/i18n'
-import { filterEnabledTuiAgents } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { listedAgentIds } from '../../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { GitHubWorkItem, GitLabWorkItem, Repo, TuiAgent } from '../../../../../../shared/types'
 import { IssueAiWorkActions } from './issue-ai-work-actions'
 import { IssueAiWorkBadge } from './issue-ai-work-badge'
@@ -188,7 +188,10 @@ export function IssueDetailActionBar(props: DetailActionBarProps): React.JSX.Ele
     if (!detectedIds) {
       return [] satisfies TuiAgent[]
     }
-    return orderAgents(defaultAgent, filterEnabledTuiAgents(detectedIds, disabledAgents))
+    return orderAgents(
+      defaultAgent,
+      listedAgentIds({ detected: detectedIds, disabled: disabledAgents })
+    )
   }, [defaultAgent, detectedIds, disabledAgents])
 
   const runPlan = async (agent: TuiAgent): Promise<void> => {
