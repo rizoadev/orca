@@ -1,15 +1,5 @@
 import React from 'react'
-import {
-  Mic,
-  MicOff,
-  Phone,
-  PhoneOff,
-  Terminal,
-  Key,
-  Trash2,
-  Sparkles,
-  Volume2
-} from 'lucide-react'
+import { Mic, MicOff, Phone, PhoneOff, Terminal, Trash2, Sparkles, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { VoiceCallStatus } from '../../../../../../shared/voice-call-types'
@@ -19,7 +9,6 @@ type ControlsProps = {
   isConnected: boolean
   micListening: boolean
   micLevel: number
-  apiKeyConfigured: boolean | null
   maskedKey: string
   apiKeyInput: string
   showKeySetup: boolean
@@ -28,7 +17,6 @@ type ControlsProps = {
   activePtyId?: string
   hasTranscript: boolean
   errorMessage?: string | null
-  onToggleKeySetup: () => void
   onApiKeyInputChange: (val: string) => void
   onSaveKey: () => void
   onToggleCall: () => void
@@ -42,7 +30,6 @@ export function VoiceCallControls({
   isConnected,
   micListening,
   micLevel,
-  apiKeyConfigured,
   maskedKey,
   apiKeyInput,
   showKeySetup,
@@ -51,7 +38,6 @@ export function VoiceCallControls({
   activePtyId,
   hasTranscript,
   errorMessage,
-  onToggleKeySetup,
   onApiKeyInputChange,
   onSaveKey,
   onToggleCall,
@@ -61,21 +47,34 @@ export function VoiceCallControls({
 }: ControlsProps): React.JSX.Element {
   return (
     <>
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-4 text-primary" />
-          <span className="text-sm font-medium">Google Voice (Pi Standby)</span>
+      {/* Error Alert Banner */}
+      {errorMessage && (
+        <div className="border-b border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive space-y-1">
+          <p className="font-semibold text-destructive">Koneksi Gagal</p>
+          <p className="text-[11px] leading-relaxed opacity-90">{errorMessage}</p>
         </div>
-        <div className="flex items-center gap-1">
+      )}
+
+      {/* Standby Buttons & VU */}
+      <div className="border-b border-border p-3 space-y-3 bg-muted/20">
+        <div className="flex items-center justify-between">
           <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            title={maskedKey ? `API Key: ${maskedKey}` : 'Setup API Key'}
-            onClick={onToggleKeySetup}
+            variant={isConnected ? 'destructive' : 'default'}
+            className="flex-1 gap-2 font-medium"
+            disabled={status === 'connecting'}
+            onClick={onToggleCall}
           >
-            <Key className={`size-3.5 ${apiKeyConfigured ? 'text-primary' : 'text-amber-500'}`} />
+            {isConnected ? (
+              <>
+                <PhoneOff className="size-4" /> Matikan Standby
+              </>
+            ) : status === 'connecting' ? (
+              'Menghubungkan…'
+            ) : (
+              <>
+                <Phone className="size-4" /> Mulai Standby Voice
+              </>
+            )}
           </Button>
           {hasTranscript && (
             <Button
@@ -89,63 +88,6 @@ export function VoiceCallControls({
             </Button>
           )}
         </div>
-      </div>
-
-      {/* Error Alert Banner */}
-      {errorMessage && (
-        <div className="border-b border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive space-y-1">
-          <p className="font-semibold text-destructive">Koneksi Gagal</p>
-          <p className="text-[11px] leading-relaxed opacity-90">{errorMessage}</p>
-        </div>
-      )}
-
-      {/* API Key Form */}
-      {(showKeySetup || apiKeyConfigured === false) && (
-        <div className="border-b border-border bg-card/60 p-3 text-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="font-medium text-foreground">Google Gemini API Key</p>
-            {maskedKey && (
-              <span className="font-mono text-[11px] text-muted-foreground">{maskedKey}</span>
-            )}
-          </div>
-          <p className="text-muted-foreground">
-            Disimpan permanen via safeStorage (~/.orca). Berlaku untuk semua sesi Orca.
-          </p>
-          <div className="flex gap-2">
-            <Input
-              type="password"
-              placeholder={maskedKey ? 'Masukkan key baru untuk mengganti…' : 'AIzaSy...'}
-              value={apiKeyInput}
-              onChange={(e) => onApiKeyInputChange(e.target.value)}
-              className="h-8 text-xs"
-            />
-            <Button size="sm" className="h-8 text-xs" onClick={onSaveKey}>
-              Simpan
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Standby Buttons & VU */}
-      <div className="border-b border-border p-3 space-y-3 bg-muted/20">
-        <Button
-          variant={isConnected ? 'destructive' : 'default'}
-          className="w-full gap-2 font-medium"
-          disabled={status === 'connecting'}
-          onClick={onToggleCall}
-        >
-          {isConnected ? (
-            <>
-              <PhoneOff className="size-4" /> Matikan Standby
-            </>
-          ) : status === 'connecting' ? (
-            'Menghubungkan…'
-          ) : (
-            <>
-              <Phone className="size-4" /> Mulai Standby Voice
-            </>
-          )}
-        </Button>
 
         {/* Status indicator */}
         <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
@@ -220,6 +162,33 @@ export function VoiceCallControls({
           </div>
         </div>
       </div>
+
+      {/* Key hint row (key form moved to shared header) */}
+      {maskedKey && !showKeySetup && (
+        <div className="flex items-center gap-1.5 border-b border-border p-2 text-[11px] text-muted-foreground">
+          <Sparkles className="size-3" />
+          <span>
+            Key: <span className="font-mono">{maskedKey}</span>
+          </span>
+        </div>
+      )}
+      {showKeySetup && (
+        <div className="border-b border-border bg-card/60 p-3 text-xs space-y-2">
+          <p className="font-medium text-foreground">Ganti Google Gemini API Key</p>
+          <div className="flex gap-2">
+            <Input
+              type="password"
+              placeholder={maskedKey ? 'Masukkan key baru untuk mengganti…' : 'AIzaSy...'}
+              value={apiKeyInput}
+              onChange={(e) => onApiKeyInputChange(e.target.value)}
+              className="h-8 text-xs"
+            />
+            <Button size="sm" className="h-8 text-xs" onClick={onSaveKey}>
+              Simpan
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   )
 }

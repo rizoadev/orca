@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import micWorkletUrl from '../voice/mic-worklet.mjs?url'
 
-export function useVoiceMic({ callId }: { callId: string | null }) {
+type VoiceMicOptions = {
+  callId: string | null
+  /** Fired on every detected speech chunk (VAD above threshold), used for barge-in. */
+  onSpeech?: () => void
+  /** Route audio chunks to the live-call bridge instead of the standby bridge. */
+  live?: boolean
+}
+
+export function useVoiceMic({ callId, onSpeech, live }: VoiceMicOptions) {
   const [listening, setListening] = useState(false)
   const [level, setLevel] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -10,6 +18,10 @@ export function useVoiceMic({ callId }: { callId: string | null }) {
   const streamRef = useRef<MediaStream | null>(null)
   const nodeRef = useRef<AudioWorkletNode | null>(null)
   const listeningRef = useRef(false)
+  const onSpeechRef = useRef(onSpeech)
+  onSpeechRef.current = onSpeech
+  const liveRef = useRef(live)
+  liveRef.current = live
 
   const stop = useCallback((): void => {
     listeningRef.current = false
@@ -55,9 +67,20 @@ export function useVoiceMic({ callId }: { callId: string | null }) {
         if (d.kind === 'vumeter') {
           setLevel(Math.min(1, (d.level ?? 0) * 12))
         } else if (d.kind === 'audio' && d.data) {
-          window.api?.voiceCall?.sendAudioChunk(callId, d.data)
+          onSpeechRef.current?.()
+          const api = window.api?.voiceCall
+          if (liveRef.current) {
+            api?.live?.sendAudioChunk(callId, d.data)
+          } else {
+            api?.sendAudioChunk(callId, d.data)
+          }
         } else if (d.kind === 'streamEnd') {
-          window.api?.voiceCall?.sendAudioStreamEnd(callId)
+          const api = window.api?.voiceCall
+          if (liveRef.current) {
+            api?.live?.sendAudioStreamEnd(callId)
+          } else {
+            api?.sendAudioStreamEnd(callId)
+          }
         }
       }
       source.connect(node)

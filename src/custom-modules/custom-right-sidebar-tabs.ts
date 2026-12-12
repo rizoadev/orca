@@ -4,9 +4,8 @@
  */
 import type { ActiveRightSidebarTab } from '@/store/slices/right-sidebar/right-sidebar-route'
 
-export const CUSTOM_SIDEBAR_TAB_IDS = ['issues', 'bots'] as const
-// 'voice' disabled — Google Voice (Pi Standby) fitur dimatikan.
-// Untuk re-enable: tambahkan kembali 'voice' di array ini.
+export const CUSTOM_SIDEBAR_TAB_IDS = ['issues', 'bots', 'voice'] as const
+// Voice module: two modes — 'standby' (Pi CLI injection) and 'live' (real-time audio call, no injection).
 
 export type CustomSidebarTabId = (typeof CUSTOM_SIDEBAR_TAB_IDS)[number]
 

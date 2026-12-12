@@ -1,4 +1,5 @@
 import { ipcMain, type WebContents } from 'electron'
+import type { IpcHandleRegistrar } from '../../../../main/ipc/lazy-ipc-handle-group'
 import type {
   VoiceCallEvent,
   VoiceCallKeyStatus,
@@ -26,16 +27,10 @@ function emitToSender(sender: WebContents, event: VoiceCallEvent): void {
   sender.send('voiceCall:event', event)
 }
 
-export function registerVoiceCallHandlers(): void {
-  ipcMain.removeHandler('voiceCall:getKeyStatus')
-  ipcMain.removeHandler('voiceCall:saveGeminiApiKey')
-  ipcMain.removeHandler('voiceCall:clearGeminiApiKey')
-  ipcMain.removeHandler('voiceCall:start')
-  ipcMain.removeHandler('voiceCall:stop')
-  ipcMain.removeHandler('voiceCall:close')
-  ipcMain.removeHandler('voiceCall:sendText')
-
-  ipcMain.handle('voiceCall:getKeyStatus', (): VoiceCallKeyStatus => {
+// Invoke channels register lazily (main/ipc/lazy-speech-handlers.ts); the
+// one-way audio fast-path channels always register on the real ipcMain.
+export function registerVoiceCallHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle('voiceCall:getKeyStatus', (): VoiceCallKeyStatus => {
     const configured = hasGeminiApiKey()
     let maskedKey: string | undefined
     if (configured) {
@@ -56,38 +51,38 @@ export function registerVoiceCallHandlers(): void {
     }
   })
 
-  ipcMain.handle('voiceCall:saveGeminiApiKey', (_event, apiKey: string) => {
+  ipc.handle('voiceCall:saveGeminiApiKey', (_event, apiKey: string) => {
     saveGeminiApiKey(String(apiKey ?? ''))
     return { configured: true }
   })
 
-  ipcMain.handle('voiceCall:clearGeminiApiKey', () => {
+  ipc.handle('voiceCall:clearGeminiApiKey', () => {
     clearGeminiApiKey()
     return { configured: false }
   })
 
-  ipcMain.handle('voiceCall:start', (event, callId: string, args?: VoiceCallStartArgs) => {
+  ipc.handle('voiceCall:start', (event, callId: string, args?: VoiceCallStartArgs) => {
     if (typeof callId !== 'string' || !callId) {
       return
     }
     startVoiceCall(callId, args ?? {}, (payload) => emitToSender(event.sender, payload))
   })
 
-  ipcMain.handle('voiceCall:stop', (_event, callId: string) => {
+  ipc.handle('voiceCall:stop', (_event, callId: string) => {
     if (typeof callId !== 'string' || !callId) {
       return
     }
     voiceCallStop(callId)
   })
 
-  ipcMain.handle('voiceCall:close', (_event, callId: string) => {
+  ipc.handle('voiceCall:close', (_event, callId: string) => {
     if (typeof callId !== 'string' || !callId) {
       return
     }
     closeVoiceCall(callId)
   })
 
-  ipcMain.handle('voiceCall:sendText', (_event, callId: string, text: string) => {
+  ipc.handle('voiceCall:sendText', (_event, callId: string, text: string) => {
     if (typeof callId !== 'string' || !callId) {
       return
     }

@@ -7,11 +7,17 @@ import { useAppStore } from '@/store'
 import { useAudioPlayback } from '../../hooks/use-audio-playback'
 import { useVoiceMic } from '../../hooks/use-voice-mic'
 import { usePiTerminalWatcher } from '../../hooks/use-pi-terminal-watcher'
+import { useLiveCall } from '../../hooks/use-live-call'
 import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
 import { VoiceCallControls } from './voice-call-controls'
+import { LiveCallPanel } from './live-call-panel'
+import { VoiceCallHeader } from './VoiceCallHeader'
 import type { VoiceCallEvent, VoiceCallStatus } from '../../../../../../shared/voice-call-types'
 
+export type VoiceMode = 'standby' | 'live'
+
 export function VoiceCallPanel(): React.JSX.Element {
+  const [mode, setMode] = useState<VoiceMode>('standby')
   const [callId, setCallId] = useState<string | null>(null)
   const [status, setStatus] = useState<VoiceCallStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -205,6 +211,13 @@ export function VoiceCallPanel(): React.JSX.Element {
     }
   }, [dispatchToTerminal, playAudio, startMic, stopMic])
 
+  const liveCall = useLiveCall({
+    apiKeyConfigured,
+    onNeedKey: () => setShowKeySetup(true),
+    setErrorMessage,
+    setTranscript
+  })
+
   const startCall = async (): Promise<void> => {
     if (!apiKeyConfigured) {
       setShowKeySetup(true)
@@ -230,6 +243,20 @@ export function VoiceCallPanel(): React.JSX.Element {
       setCallId(null)
       setStatus('idle')
     }
+  }
+
+  const toggleMode = (next: VoiceMode): void => {
+    if (next === mode) {
+      return
+    }
+    if (mode === 'standby' && callId) {
+      void endCall()
+    }
+    if (mode === 'live' && liveCall.liveCallId) {
+      void liveCall.endLiveCall()
+    }
+    setErrorMessage(null)
+    setMode(next)
   }
 
   const saveKey = async (): Promise<void> => {
@@ -271,75 +298,102 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const isConnected = status === 'listening' || status === 'speaking' || status === 'thinking'
 
+  const sharedHeader = (
+    <VoiceCallHeader
+      mode={mode}
+      onToggleMode={toggleMode}
+      apiKeyConfigured={apiKeyConfigured}
+      maskedKey={maskedKey}
+      showKeySetup={showKeySetup}
+      onToggleKeySetup={() => setShowKeySetup((v) => !v)}
+      apiKeyInput={apiKeyInput}
+      onApiKeyInputChange={setApiKeyInput}
+      onSaveKey={() => void saveKey()}
+    />
+  )
+
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
-      <VoiceCallControls
-        status={status}
-        isConnected={isConnected}
-        micListening={micListening}
-        micLevel={micLevel}
-        apiKeyConfigured={apiKeyConfigured}
-        maskedKey={maskedKey}
-        apiKeyInput={apiKeyInput}
-        showKeySetup={showKeySetup}
-        autoSendToTerminal={autoSendToTerminal}
-        autoSpeakPiResponse={autoSpeakPiResponse}
-        activePtyId={activePtyId}
-        hasTranscript={transcript.length > 0}
-        errorMessage={errorMessage}
-        onToggleKeySetup={() => setShowKeySetup((v) => !v)}
-        onApiKeyInputChange={setApiKeyInput}
-        onSaveKey={() => void saveKey()}
-        onToggleCall={() => void (isConnected ? endCall() : startCall())}
-        onClearTranscript={() => setTranscript([])}
-        onToggleAutoSend={setAutoSendToTerminal}
-        onToggleAutoSpeak={setAutoSpeakPiResponse}
-      />
-
-      {/* Transcript Log */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
-        {transcript.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-4">
-            <Mic className="size-8 stroke-[1.5] mb-2 opacity-50" />
-            <p className="font-medium text-foreground mb-1">Google Voice Standby</p>
-            <p className="text-[11px] leading-relaxed max-w-[220px]">
-              Klik tombol di atas untuk standby. Begitu Anda bicara, suara akan ditranskrip dan
-              langsung ditulis ke terminal Pi CLI. Respon Pi akan otomatis dibacakan kembali dengan
-              suara Google.
-            </p>
-          </div>
-        ) : (
-          transcript.map((item) => (
-            <VoiceCallBubble
-              key={item.id}
-              item={item}
-              onResendToPty={dispatchToTerminal}
-              onSpeakText={speakWithGemini}
-            />
-          ))
-        )}
-      </div>
-
-      {/* Manual Input Footer */}
-      <div className="border-t border-border p-2 bg-card">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            handleSendManual()
-          }}
-          className="flex gap-1.5"
-        >
-          <Input
-            placeholder="Ketik prompt atau bicara…"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            className="h-8 text-xs flex-1"
+      {sharedHeader}
+      {mode === 'live' ? (
+        <LiveCallPanel
+          callId={liveCall.liveCallId}
+          status={liveCall.liveStatus}
+          muted={liveCall.liveMuted}
+          transcript={transcript}
+          errorMessage={errorMessage}
+          onToggleMute={() => liveCall.setLiveMuted((v) => !v)}
+          onToggleCall={() =>
+            void (liveCall.liveCallId ? liveCall.endLiveCall() : liveCall.startLiveCall())
+          }
+        />
+      ) : (
+        <>
+          <VoiceCallControls
+            status={status}
+            isConnected={isConnected}
+            micListening={micListening}
+            micLevel={micLevel}
+            maskedKey={maskedKey}
+            apiKeyInput={apiKeyInput}
+            showKeySetup={showKeySetup}
+            autoSendToTerminal={autoSendToTerminal}
+            autoSpeakPiResponse={autoSpeakPiResponse}
+            activePtyId={activePtyId}
+            hasTranscript={transcript.length > 0}
+            errorMessage={errorMessage}
+            onApiKeyInputChange={setApiKeyInput}
+            onSaveKey={() => void saveKey()}
+            onToggleCall={() => void (isConnected ? endCall() : startCall())}
+            onClearTranscript={() => setTranscript([])}
+            onToggleAutoSend={setAutoSendToTerminal}
+            onToggleAutoSpeak={setAutoSpeakPiResponse}
           />
-          <Button type="submit" size="sm" className="h-8 px-2.5" disabled={!inputText.trim()}>
-            <Send className="size-3.5" />
-          </Button>
-        </form>
-      </div>
+          {/* Transcript Log */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+            {transcript.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-4">
+                <Mic className="size-8 stroke-[1.5] mb-2 opacity-50" />
+                <p className="font-medium text-foreground mb-1">Google Voice Standby</p>
+                <p className="text-[11px] leading-relaxed max-w-[220px]">
+                  Klik tombol di atas untuk standby. Begitu Anda bicara, suara akan ditranskrip dan
+                  langsung ditulis ke terminal Pi CLI. Respon Pi akan otomatis dibacakan kembali
+                  dengan suara Google.
+                </p>
+              </div>
+            ) : (
+              transcript.map((item) => (
+                <VoiceCallBubble
+                  key={item.id}
+                  item={item}
+                  onResendToPty={dispatchToTerminal}
+                  onSpeakText={speakWithGemini}
+                />
+              ))
+            )}
+          </div>
+          {/* Manual Input Footer */}
+          <div className="border-t border-border p-2 bg-card">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleSendManual()
+              }}
+              className="flex gap-1.5"
+            >
+              <Input
+                placeholder="Ketik prompt atau bicara…"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                className="h-8 text-xs flex-1"
+              />
+              <Button type="submit" size="sm" className="h-8 px-2.5" disabled={!inputText.trim()}>
+                <Send className="size-3.5" />
+              </Button>
+            </form>
+          </div>
+        </>
+      )}
     </div>
   )
 }

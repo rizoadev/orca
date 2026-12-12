@@ -4,6 +4,41 @@ import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/
 import { ensureSpeechServiceFactories } from '../speech/speech-runtime-service'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 
+export const VOICE_CALL_IPC_CHANNELS = [
+  'voiceCall:getKeyStatus',
+  'voiceCall:saveGeminiApiKey',
+  'voiceCall:clearGeminiApiKey',
+  'voiceCall:start',
+  'voiceCall:stop',
+  'voiceCall:close',
+  'voiceCall:sendText'
+] as const
+
+export const VOICE_LIVE_IPC_CHANNELS = [
+  'voiceLive:start',
+  'voiceLive:stop',
+  'voiceLive:close',
+  'voiceLive:setMuted'
+] as const
+
+/**
+ * Registers Gemini voice-call IPC channels (standby + live modes) lazily.
+ * Custom module: src/custom-modules/voice — imported on first invoke so the
+ * 'ws' dependency stays out of the startup path.
+ */
+export function registerLazyVoiceCallHandlers(): void {
+  registerLazyIpcHandleGroup(VOICE_CALL_IPC_CHANNELS, async (ipc) => {
+    const { registerVoiceCallHandlers } =
+      await import('../../custom-modules/voice/main/ipc/voice-call')
+    registerVoiceCallHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(VOICE_LIVE_IPC_CHANNELS, async (ipc) => {
+    const { registerVoiceLiveHandlers } =
+      await import('../../custom-modules/voice/main/ipc/voice-live')
+    registerVoiceLiveHandlers(ipc)
+  })
+}
+
 export const SPEECH_IPC_CHANNELS = [
   'speech:cleanUpDictation',
   'speech:cancelDictationCleanup',

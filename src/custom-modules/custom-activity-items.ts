@@ -2,7 +2,7 @@
  * Custom activity bar items for the right sidebar.
  * Each custom module registers its icon and title here.
  */
-import { Bot, ListTodo } from 'lucide-react'
+import { Bot, ListTodo, Mic } from 'lucide-react'
 import type { ActivityBarItem } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import { translate } from '@/i18n/i18n'
 
@@ -19,7 +19,12 @@ export function getCustomActivityItems(): ActivityBarItem[] {
       icon: Bot,
       title: translate('custom.bots', 'Bots'),
       shortcut: ''
+    },
+    {
+      id: 'voice',
+      icon: Mic,
+      title: translate('custom.voice', 'Voice'),
+      shortcut: ''
     }
-    // voice (Pi Standby) disabled — lihat custom-right-sidebar-tabs.ts
   ]
 }

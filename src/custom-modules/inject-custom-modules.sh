@@ -219,40 +219,81 @@ else
 fi
 
 # ─────────────────────────────────────────────────────────────
-# ── 10. voice — preload/api-types.ts & preload/index.ts
-# DISABLED: Google Voice (Pi Standby) dimatikan. Section dipertahankan
-# sebagai referensi; jangan di-uncomment kecuali mau re-enable fitur.
+# ── 10. voice — preload/index.ts (standby + live call bridge)
 # ─────────────────────────────────────────────────────────────
-# PRELOAD_INDEX="$ROOT/src/preload/index.ts"
-# if [ ! -f "$PRELOAD_INDEX" ]; then
-#   echo "✗ preload/index.ts not found"
-#   FAIL=1
-# else
-#   if grep -qF 'voiceCallBridge' "$PRELOAD_INDEX"; then
-#     echo "✓ preload/index.ts — already injected"
-#   else
-#     inject_import "$PRELOAD_INDEX" "import { voiceCallBridge } from './api/voice-call-bridge'"
-#     sed -i '/speech: speechApi/a\  voiceCall: voiceCallBridge,' "$PRELOAD_INDEX"
-#     echo "✓ preload/index.ts — injected"
-#   fi
-# fi
+PRELOAD_INDEX="$ROOT/src/preload/index.ts"
+if [ ! -f "$PRELOAD_INDEX" ]; then
+  echo "✗ preload/index.ts not found"
+  FAIL=1
+else
+  if grep -qF 'voiceCallBridge' "$PRELOAD_INDEX"; then
+    echo "✓ preload/index.ts — already injected"
+  else
+    inject_import "$PRELOAD_INDEX" "import { voiceCallBridge } from './api/voice-call-bridge'"
+    sed -i '/speech: speechApi/a\  voiceCall: voiceCallBridge,' "$PRELOAD_INDEX"
+    echo "✓ preload/index.ts — injected"
+  fi
+fi
 
 # ─────────────────────────────────────────────────────────────
-# ── 11. voice — main/ipc/speech.ts (DISABLED — Pi Standby)
+# ── 11. voice — main/ipc/lazy-speech-handlers.ts + register-core-handlers.ts
 # ─────────────────────────────────────────────────────────────
-# SPEECH_IPC="$ROOT/src/main/ipc/speech.ts"
-# if [ ! -f "$SPEECH_IPC" ]; then
-#   echo "✗ main/ipc/speech.ts not found"
-#   FAIL=1
-# else
-#   if grep -qF 'registerVoiceCallHandlers' "$SPEECH_IPC"; then
-#     echo "✓ main/ipc/speech.ts — already injected"
-#   else
-#     inject_import "$SPEECH_IPC" "import { registerVoiceCallHandlers } from '../../custom-modules/voice/main/ipc/voice-call'"
-#     sed -i '/export function registerSpeechHandlers/a\  registerVoiceCallHandlers() // custom-modules/voice' "$SPEECH_IPC"
-#     echo "✓ main/ipc/speech.ts — injected"
-#   fi
-# fi
+LAZY_SPEECH="$ROOT/src/main/ipc/lazy-speech-handlers.ts"
+if [ ! -f "$LAZY_SPEECH" ]; then
+  echo "✗ main/ipc/lazy-speech-handlers.ts not found"
+  FAIL=1
+else
+  if grep -qF 'registerLazyVoiceCallHandlers' "$LAZY_SPEECH"; then
+    echo "✓ main/ipc/lazy-speech-handlers.ts — already injected"
+  else
+    cat >> "$LAZY_SPEECH" << 'EOF'
+
+// custom-modules/voice: standby + live call Gemini Live API channels.
+export const VOICE_CALL_IPC_CHANNELS = [
+  'voiceCall:getKeyStatus',
+  'voiceCall:saveGeminiApiKey',
+  'voiceCall:clearGeminiApiKey',
+  'voiceCall:start',
+  'voiceCall:stop',
+  'voiceCall:close',
+  'voiceCall:sendText'
+] as const
+
+export const VOICE_LIVE_IPC_CHANNELS = [
+  'voiceLive:start',
+  'voiceLive:stop',
+  'voiceLive:close',
+  'voiceLive:setMuted'
+] as const
+
+export function registerLazyVoiceCallHandlers(): void {
+  registerLazyIpcHandleGroup(VOICE_CALL_IPC_CHANNELS, async (ipc) => {
+    const { registerVoiceCallHandlers } = await import('../../custom-modules/voice/main/ipc/voice-call')
+    registerVoiceCallHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(VOICE_LIVE_IPC_CHANNELS, async (ipc) => {
+    const { registerVoiceLiveHandlers } = await import('../../custom-modules/voice/main/ipc/voice-live')
+    registerVoiceLiveHandlers(ipc)
+  })
+}
+EOF
+    echo "✓ main/ipc/lazy-speech-handlers.ts — injected"
+  fi
+fi
+
+CORE_HANDLERS="$ROOT/src/main/ipc/register-core-handlers/register-core-handlers.ts"
+if [ ! -f "$CORE_HANDLERS" ]; then
+  echo "✗ main/ipc/register-core-handlers.ts not found"
+  FAIL=1
+else
+  if grep -qF 'registerLazyVoiceCallHandlers()' "$CORE_HANDLERS"; then
+    echo "✓ register-core-handlers.ts — already injected"
+  else
+    sed -i 's|import { registerLazySpeechHandlers } .*/lazy-speech-handlers.|import { registerLazySpeechHandlers, registerLazyVoiceCallHandlers } from \x27../lazy-speech-handlers\x27|' "$CORE_HANDLERS"
+    sed -i '/registerLazySpeechHandlers(store, commitMessageAgentEnv)/a\    registerLazyVoiceCallHandlers() // custom-modules/voice' "$CORE_HANDLERS"
+    echo "✓ register-core-handlers.ts — injected"
+  fi
+fi
 
 # ─────────────────────────────────────────────────────────────
 # ── 12. localization — catalog source roots
