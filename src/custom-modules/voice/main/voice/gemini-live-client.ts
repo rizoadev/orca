@@ -37,11 +37,54 @@ function buildSetupMessage(
   voice: string,
   systemInstruction: string
 ): Record<string, unknown> {
+  const inputAudioTranscription = {
+    languageCodes: ['id-ID', 'en-US'],
+    // Conversational vocabulary biasing is documented for Gemini 4 Live.
+    ...(isTranscribeLiveModel(model) || model === 'gemini-4-live'
+      ? {
+          customVocabulary: [
+            'build',
+            'research',
+            'riset',
+            'coding',
+            'test',
+            'testing',
+            'refactor',
+            'deploy',
+            'debug',
+            'commit',
+            'branch',
+            'worktree',
+            'endpoint',
+            'API',
+            'SDK',
+            'PR',
+            'PRD',
+            'Gemini',
+            'AI',
+            'ML',
+            'Kubernetes',
+            'BigQuery',
+            'pnpm',
+            'Electron',
+            'frontend',
+            'backend',
+            'TypeScript',
+            'JavaScript',
+            'React',
+            'GitHub',
+            'Docker',
+            'CI',
+            'CLI'
+          ]
+        }
+      : {})
+  }
   if (isTranscribeLiveModel(model)) {
     return {
       model: `models/${model}`,
       generationConfig: { responseModalities: ['TEXT'] },
-      inputAudioTranscription: { languageCodes: [] }
+      inputAudioTranscription
     }
   }
   return {
@@ -54,7 +97,7 @@ function buildSetupMessage(
         }
       }
     },
-    inputAudioTranscription: {},
+    inputAudioTranscription,
     outputAudioTranscription: {},
     systemInstruction: {
       parts: [{ text: systemInstruction }]

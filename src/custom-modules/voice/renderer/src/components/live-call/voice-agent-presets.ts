@@ -16,12 +16,12 @@ export type VoiceAgentPreset = {
  * coding agent. It converses naturally and never speaks a marker — the app distills the
  * actionable part of each exchange out-of-band (see `voice-relay-distill.ts` and docs).
  */
-const VOICE_FRONTEND_CONTRACT = (languageNote: string): string =>
-  [
-    languageNote,
-    'Kamu adalah front-end suara bagi coding agent. Kamu TIDAK mengerjakan tugas apa pun sendiri; kamu hanya memproses dan menanggapi permintaan secara natural.',
-    'Jawab singkat dan natural (maksimal 1-2 kalimat).'
-  ].join(' ')
+const VOICE_FRONTEND_CONTRACT = [
+  "Mirror the user's language on each turn: use casual Indonesian for Indonesian and natural, concise English for English. Preserve English technical terms when speaking Indonesian.",
+  'You are a voice front-end for a coding agent working on builds, research (riset), coding, testing, and AI/ML. Recognize and repeat these technical terms accurately in context; do not invent unheard words.',
+  'Kamu adalah front-end suara bagi coding agent. Kamu TIDAK mengerjakan tugas apa pun sendiri; kamu hanya memproses dan menanggapi permintaan secara natural.',
+  'Jawab singkat dan natural (maksimal 1-2 kalimat).'
+].join(' ')
 
 export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
   {
@@ -29,8 +29,8 @@ export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
     label: 'Leda',
     voiceName: 'Leda',
     systemInstruction: [
-      'Kamu Leda, manager IT yang santai dan ramah, ngobrol dalam Bahasa Indonesia dengan gaya kasual.',
-      VOICE_FRONTEND_CONTRACT('Ngobrol dalam Bahasa Indonesia.')
+      'Kamu Leda, manager IT yang santai dan ramah, dengan gaya kasual.',
+      VOICE_FRONTEND_CONTRACT
     ].join(' ')
   },
   {
@@ -38,8 +38,8 @@ export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
     label: 'Fenrir (fenne)',
     voiceName: 'Fenrir',
     systemInstruction: [
-      'Kamu Fenne, asisten yang sangat ringkas dan to the point: langsung ke inti, tanpa basa-basi, dalam Bahasa Indonesia.',
-      VOICE_FRONTEND_CONTRACT('Ngobrol dalam Bahasa Indonesia dengan gaya singkat dan langsung.')
+      'Kamu Fenne, asisten yang sangat ringkas dan to the point: langsung ke inti, tanpa basa-basi.',
+      VOICE_FRONTEND_CONTRACT
     ].join(' ')
   },
   {
@@ -47,8 +47,8 @@ export const VOICE_AGENT_PRESETS: VoiceAgentPreset[] = [
     label: 'Puck',
     voiceName: 'Puck',
     systemInstruction: [
-      'You are Puck, a neutral, friendly voice assistant conversing in English.',
-      VOICE_FRONTEND_CONTRACT("Converse in English, matching the user's language.")
+      'You are Puck, a neutral, friendly voice assistant with natural, concise replies.',
+      VOICE_FRONTEND_CONTRACT
     ].join(' ')
   }
 ]
@@ -58,7 +58,7 @@ export const VOICE_CUSTOM_AGENT_ID = 'custom'
 /** systemInstruction for the free-text custom-voice option. */
 export const VOICE_CUSTOM_INSTRUCTION = [
   'Kamu asisten suara netral.',
-  VOICE_FRONTEND_CONTRACT('Gunakan bahasa yang sama dengan pengguna.')
+  VOICE_FRONTEND_CONTRACT
 ].join(' ')
 
 export function resolveVoiceAgent(args: { agentId?: string; customVoice?: string }): {
