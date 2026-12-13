@@ -6,7 +6,8 @@ import {
 import {
   LIVE_MODEL_CUSTOM_ID,
   LIVE_MODEL_DEFAULT_ID,
-  LIVE_MODEL_PRESETS
+  LIVE_MODEL_PRESETS,
+  isTranscribeOnlyLiveModel
 } from '../components/live-call/live-model-presets'
 
 /** Persist payload for the Live model + thinking level settings. */
@@ -80,7 +81,8 @@ export function useLiveModelPrefs({ persist }: UseLiveModelPrefsOptions): {
 
   /** Restore persisted raw model id + thinking level into the dialog's state. */
   const restoreFromPrefs = (prefs: RestoreableVoicePrefs): void => {
-    if (prefs.liveModel) {
+    // Text-only transcribe models cannot speak, so a live call can never use one.
+    if (prefs.liveModel && !isTranscribeOnlyLiveModel(prefs.liveModel)) {
       if (LIVE_MODEL_PRESETS.some((preset) => preset.id === prefs.liveModel)) {
         setLiveModel(prefs.liveModel)
       } else {

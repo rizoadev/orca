@@ -6,7 +6,6 @@ import { useLiveModelPrefs, type LiveModelPersistPayload } from '../../hooks/use
 import { VoiceSettingsDialog } from './voice-settings-dialog'
 import { LiveCallPanel } from './live-call-panel'
 import { VoiceCallHeader } from './VoiceCallHeader'
-import { resolveVoiceAgent } from '../live-call/voice-agent-presets'
 import type { TranscriptEntry } from './voice-call-bubble'
 import type { VoicePrefs } from '../../../../../../shared/voice-call-types'
 
@@ -50,8 +49,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     setErrorMessage,
     setTranscript,
     resolveModel: modelPrefs.resolveLiveModel,
-    resolveThinkingLevel: () => modelPrefs.thinkingLevel,
-    resolveAgent: () => resolveVoiceAgent({ agentId, customVoice })
+    resolveThinkingLevel: () => modelPrefs.thinkingLevel
   })
 
   const handleAgentChange = (nextAgentId: string): void => {

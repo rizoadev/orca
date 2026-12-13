@@ -14,6 +14,17 @@ const LIVE_SYSTEM_INSTRUCTION =
   'Jangan pernah menyebut Pi CLI, terminal, atau menginstruksikan pengguna menyalin teks ke terminal. ' +
   'Percakapan ini murni suara dua arah.'
 
+/**
+ * A text-only Live model cannot answer with audio, so a live call started with one is silent.
+ * Fall back to the default conversational model instead of starting a dead session.
+ */
+function resolveLiveCapableModel(model: string | undefined): string | undefined {
+  if (!model) {
+    return undefined
+  }
+  return model.includes('transcribe-live') ? undefined : model
+}
+
 type VoiceLiveSession = {
   callId: string
   client: GeminiLiveClient | null
@@ -140,7 +151,7 @@ export function startVoiceLiveCall(
   session.client = new GeminiLiveClient(
     {
       apiKey,
-      model: resolveLiveModelId(args.model),
+      model: resolveLiveCapableModel(resolveLiveModelId(args.model)),
       thinkingLevel: resolveLiveThinkingLevel(args.thinkingLevel),
       voice: args.voice ?? 'Leda',
       systemInstruction: args.systemInstruction ?? LIVE_SYSTEM_INSTRUCTION
