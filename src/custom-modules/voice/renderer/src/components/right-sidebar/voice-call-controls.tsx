@@ -21,6 +21,7 @@ type ControlsProps = {
   speechRate: number
   liveModel: string
   customModel: string
+  thinkingLevel: string
   onAgentChange: (agentId: string) => void
   onCustomVoiceChange: (value: string) => void
   onCustomVoiceBlur: () => void
@@ -28,6 +29,7 @@ type ControlsProps = {
   onLiveModelChange: (model: string) => void
   onCustomModelChange: (value: string) => void
   onCustomModelBlur: () => void
+  onThinkingLevelChange: (level: string) => void
 }
 
 export function VoiceCallControls({
@@ -45,13 +47,15 @@ export function VoiceCallControls({
   speechRate,
   liveModel,
   customModel,
+  thinkingLevel,
   onAgentChange,
   onCustomVoiceChange,
   onCustomVoiceBlur,
   onSpeechRateChange,
   onLiveModelChange,
   onCustomModelChange,
-  onCustomModelBlur
+  onCustomModelBlur,
+  onThinkingLevelChange
 }: ControlsProps): React.JSX.Element {
   const t = useTranslate()
   const preset = VOICE_AGENT_PRESETS.find((p) => p.id === agentId)
@@ -80,6 +84,7 @@ export function VoiceCallControls({
             speechRate={speechRate}
             liveModel={liveModel}
             customModel={customModel}
+            thinkingLevel={thinkingLevel}
             onAgentChange={onAgentChange}
             onCustomVoiceChange={onCustomVoiceChange}
             onCustomVoiceBlur={onCustomVoiceBlur}
@@ -87,6 +92,7 @@ export function VoiceCallControls({
             onLiveModelChange={onLiveModelChange}
             onCustomModelChange={onCustomModelChange}
             onCustomModelBlur={onCustomModelBlur}
+            onThinkingLevelChange={onThinkingLevelChange}
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">

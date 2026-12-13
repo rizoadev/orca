@@ -12,7 +12,7 @@ import { useVoicePiSummary } from '../../hooks/use-voice-pi-summary'
 import { useStandbyCallEvents } from '../../hooks/use-standby-call-events'
 import { useLiveCall } from '../../hooks/use-live-call'
 import { useGeminiKeySetup } from '../../hooks/use-gemini-key-setup'
-import { useLiveModelPrefs } from '../../hooks/use-live-model-prefs'
+import { useLiveModelPrefs, type LiveModelPersistPayload } from '../../hooks/use-live-model-prefs'
 import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
 import { VoiceCallControls } from './voice-call-controls'
 import { LiveCallPanel } from './live-call-panel'
@@ -20,7 +20,11 @@ import { VoiceCallHeader } from './VoiceCallHeader'
 import { playCallChime } from '../../hooks/voice-call-chime'
 import { VOICE_CUSTOM_AGENT_ID, resolveVoiceAgent } from '../live-call/voice-agent-presets'
 import { LIVE_MODEL_DEFAULT_ID } from '../live-call/live-model-presets'
-import type { VoiceCallStatus, VoicePrefs } from '../../../../../../shared/voice-call-types'
+import type {
+  VoiceCallStatus,
+  VoicePrefs,
+  VoiceThinkingLevel
+} from '../../../../../../shared/voice-call-types'
 
 export type VoiceMode = 'standby' | 'live'
 
@@ -132,24 +136,32 @@ export function VoiceCallPanel(): React.JSX.Element {
     }
   }
 
-  const persistModelPref = (liveModel: string | undefined): void => {
-    persistPrefs({ agentId, customVoice, speechRate, liveModel })
+  const persistModelPref = (payload: LiveModelPersistPayload): void => {
+    persistPrefs({ agentId, customVoice, speechRate, ...payload })
   }
 
   const modelPrefs = useLiveModelPrefs({ persist: persistModelPref })
+
+  // Per-render resolved values shared by the settings persist calls below.
+  const modelPersist = {
+    liveModel: modelPrefs.resolveLiveModel(),
+    liveThinkingLevel: modelPrefs.thinkingLevel
+  }
 
   const liveCall = useLiveCall({
     apiKeyConfigured: keySetup.apiKeyConfigured,
     onNeedKey: () => keySetup.setShowKeySetup(true),
     setErrorMessage,
     setTranscript,
-    resolveModel: modelPrefs.resolveLiveModel
+    resolveModel: modelPrefs.resolveLiveModel,
+    resolveThinkingLevel: () => modelPrefs.thinkingLevel
   })
 
   const startCall = async (options?: {
     agentId?: string
     customVoice?: string
     model?: string
+    thinkingLevel?: VoiceThinkingLevel
   }): Promise<void> => {
     if (!(await keySetup.refreshKeyStatus())) {
       toast.error('Google Gemini API key belum diatur. Set di Settings → Accounts → Gemini.')
@@ -175,7 +187,8 @@ export function VoiceCallPanel(): React.JSX.Element {
       await window.api?.voiceCall?.start(newId, {
         voice: resolved.voice,
         systemInstruction: resolved.systemInstruction,
-        model: options?.model ?? modelPrefs.resolveLiveModel()
+        model: options?.model ?? modelPrefs.resolveLiveModel(),
+        thinkingLevel: options?.thinkingLevel ?? modelPrefs.thinkingLevel
       })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal memulai koneksi voice')
@@ -196,23 +209,13 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const handleAgentChange = (nextAgentId: string): void => {
     setAgentId(nextAgentId)
-    persistPrefs({
-      agentId: nextAgentId,
-      customVoice,
-      speechRate,
-      liveModel: modelPrefs.resolveLiveModel()
-    })
+    persistPrefs({ agentId: nextAgentId, customVoice, speechRate, ...modelPersist })
     void restartCall({ agentId: nextAgentId, customVoice })
   }
 
   const handleCustomVoiceChange = (value: string): void => {
     setCustomVoice(value)
-    persistPrefs({
-      agentId,
-      customVoice: value,
-      speechRate,
-      liveModel: modelPrefs.resolveLiveModel()
-    })
+    persistPrefs({ agentId, customVoice: value, speechRate, ...modelPersist })
   }
 
   const handleCustomVoiceBlur = (): void => {
@@ -223,12 +226,7 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const handleSpeechRateChange = (value: number): void => {
     setSpeechRate(value)
-    persistPrefs({
-      agentId,
-      customVoice,
-      speechRate: value,
-      liveModel: modelPrefs.resolveLiveModel()
-    })
+    persistPrefs({ agentId, customVoice, speechRate: value, ...modelPersist })
   }
 
   const endCall = async (): Promise<void> => {
@@ -298,12 +296,17 @@ export function VoiceCallPanel(): React.JSX.Element {
       if (prefs.speechRate) {
         setSpeechRate(prefs.speechRate)
       }
-      modelPrefs.restoreFromPrefs(prefs.liveModel)
+      modelPrefs.restoreFromPrefs(prefs)
       prefsLoadedRef.current = true
       // The default preset id stays unset so GEMINI_LIVE_MODEL env overrides keep working.
       const bootModel =
         prefs.liveModel && prefs.liveModel !== LIVE_MODEL_DEFAULT_ID ? prefs.liveModel : undefined
-      void startCall({ agentId: prefs.agentId, customVoice: prefs.customVoice, model: bootModel })
+      void startCall({
+        agentId: prefs.agentId,
+        customVoice: prefs.customVoice,
+        model: bootModel,
+        thinkingLevel: prefs.liveThinkingLevel
+      })
     }
     void boot()
     return () => {
@@ -364,6 +367,7 @@ export function VoiceCallPanel(): React.JSX.Element {
             speechRate={speechRate}
             liveModel={modelPrefs.liveModel}
             customModel={modelPrefs.customModel}
+            thinkingLevel={modelPrefs.thinkingLevel}
             onAgentChange={handleAgentChange}
             onCustomVoiceChange={handleCustomVoiceChange}
             onCustomVoiceBlur={handleCustomVoiceBlur}
@@ -371,6 +375,7 @@ export function VoiceCallPanel(): React.JSX.Element {
             onLiveModelChange={modelPrefs.handleLiveModelChange}
             onCustomModelChange={modelPrefs.handleCustomModelChange}
             onCustomModelBlur={modelPrefs.handleCustomModelBlur}
+            onThinkingLevelChange={modelPrefs.handleThinkingLevelChange}
             muted={muted}
             onMuteToggle={toggleMute}
           />

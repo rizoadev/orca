@@ -15,6 +15,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { VOICE_AGENT_PRESETS, VOICE_CUSTOM_AGENT_ID } from '../live-call/voice-agent-presets'
 import { LIVE_MODEL_CUSTOM_ID, LIVE_MODEL_PRESETS } from '../live-call/live-model-presets'
+import {
+  modelNeedsThinkingConfig,
+  VOICE_THINKING_LEVELS
+} from '../../../../../../shared/voice-call-types'
 
 type VoiceSettingsDialogProps = {
   agentId: string
@@ -22,6 +26,7 @@ type VoiceSettingsDialogProps = {
   speechRate: number
   liveModel: string
   customModel: string
+  thinkingLevel: string
   onAgentChange: (agentId: string) => void
   onCustomVoiceChange: (value: string) => void
   onCustomVoiceBlur: () => void
@@ -29,25 +34,30 @@ type VoiceSettingsDialogProps = {
   onLiveModelChange: (model: string) => void
   onCustomModelChange: (value: string) => void
   onCustomModelBlur: () => void
+  onThinkingLevelChange: (level: string) => void
 }
 
-/** Cog button + settings modal for the voice agent, custom voice, tempo and Live model. */
+/** Cog button + settings modal for the voice agent, custom voice, tempo, Live model and thinking. */
 export function VoiceSettingsDialog({
   agentId,
   customVoice,
   speechRate,
   liveModel,
   customModel,
+  thinkingLevel,
   onAgentChange,
   onCustomVoiceChange,
   onCustomVoiceBlur,
   onSpeechRateChange,
   onLiveModelChange,
   onCustomModelChange,
-  onCustomModelBlur
+  onCustomModelBlur,
+  onThinkingLevelChange
 }: VoiceSettingsDialogProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const t = useTranslate()
+  const resolvedModelId = liveModel === LIVE_MODEL_CUSTOM_ID ? customModel.trim() : liveModel
+  const showsThinkingLevel = resolvedModelId.length > 0 && modelNeedsThinkingConfig(resolvedModelId)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Tooltip>
@@ -154,6 +164,26 @@ export function VoiceSettingsDialog({
                 placeholder="mis. gemini-4-live"
                 className="h-7 flex-1 text-xs"
               />
+            </div>
+          )}
+
+          {showsThinkingLevel && (
+            <div className="flex items-center gap-2">
+              <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
+                {t('custom.voiceAgent.settings.thinkingLevel', 'Thinking')}
+              </label>
+              <Select value={thinkingLevel} onValueChange={onThinkingLevelChange}>
+                <SelectTrigger className="h-7 flex-1 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {VOICE_THINKING_LEVELS.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {level}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
 

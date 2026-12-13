@@ -174,8 +174,14 @@ Jika Google menolak koneksi dengan kode `1008` dan menyebut model tidak ditemuka
 `~/.orca/voice-prefs.json` (field `liveModel`) dan dikirim ke `GeminiLiveClient` saat call start
 (standby maupun live). Prioritas resolusi: arg `start()` > pref `liveModel` > env
 `GEMINI_LIVE_MODEL`/default — memilih preset "default" sengaja tidak menulis apa pun ke arg,
-supaya override env tetap berlaku. Tanpa UI thinking level: `gemini-3.8-live` tak mendukung
-`thinkingLevel`, model extended-thinking memakai default-nya sendiri.
+supaya override env tetap berlaku.
+
+**Thinking level di UI**: utk model yang butuh reasoning (`gemini-3.8-live-extended-thinking`,
+`gemini-4-live`), `buildSetupMessage` mengirim `generationConfig.thinkingConfig.thinkingLevel`
+(default `LOW` kalau tak diset — API menolak setup extended-thinking tanpa level). `gemini-3.8-live`
+plain **tidak** menerima `thinkingConfig` (model itu menolak parameter itu). Di dialog settings,
+baris **Thinking** (LOW/MEDIUM/HIGH) muncul hanya saat model terpilih mendukung thinking; pilihannya
+tersimpan di `liveThinkingLevel` (`~/.orca/voice-prefs.json`) dengan resolusi arg `start()` > pref > LOW.
 
 ---
 

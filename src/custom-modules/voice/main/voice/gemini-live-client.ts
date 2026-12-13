@@ -1,4 +1,8 @@
 import WebSocket from 'ws'
+import {
+  modelNeedsThinkingConfig,
+  type VoiceThinkingLevel
+} from '../../../../shared/voice-call-types'
 
 const WS_URL =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.' +
@@ -19,6 +23,8 @@ export type GeminiLiveOptions = {
   model?: string
   voice?: string
   systemInstruction?: string
+  /** Thinking level for thinking-capable Live models (default LOW when the model requires one). */
+  thinkingLevel?: VoiceThinkingLevel
 }
 
 const DEFAULT_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live'
@@ -35,7 +41,8 @@ function isTranscribeLiveModel(model: string): boolean {
 function buildSetupMessage(
   model: string,
   voice: string,
-  systemInstruction: string
+  systemInstruction: string,
+  thinkingLevel?: VoiceThinkingLevel
 ): Record<string, unknown> {
   const inputAudioTranscription = {
     languageCodes: ['id-ID', 'en-US'],
@@ -87,16 +94,21 @@ function buildSetupMessage(
       inputAudioTranscription
     }
   }
+  const generationConfig: Record<string, unknown> = {
+    responseModalities: ['AUDIO'],
+    speechConfig: {
+      voiceConfig: {
+        prebuiltVoiceConfig: { voiceName: voice }
+      }
+    }
+  }
+  // Thinking-capable models reject a setup without a level; LOW keeps responses fast.
+  if (modelNeedsThinkingConfig(model)) {
+    generationConfig.thinkingConfig = { thinkingLevel: thinkingLevel ?? 'LOW' }
+  }
   return {
     model: `models/${model}`,
-    generationConfig: {
-      responseModalities: ['AUDIO'],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: { voiceName: voice }
-        }
-      }
-    },
+    generationConfig,
     inputAudioTranscription,
     outputAudioTranscription: {},
     systemInstruction: {
@@ -129,7 +141,8 @@ export class GeminiLiveClient {
           setup: buildSetupMessage(
             this.modelName,
             this.opts.voice ?? 'Leda',
-            this.opts.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION
+            this.opts.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION,
+            this.opts.thinkingLevel
           )
         })
       )

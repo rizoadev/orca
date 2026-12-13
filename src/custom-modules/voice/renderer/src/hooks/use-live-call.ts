@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { TranscriptEntry } from '../components/right-sidebar/voice-call-bubble'
-import type { VoiceLiveStatus } from '../../../../../shared/voice-call-types'
+import type { VoiceLiveStatus, VoiceThinkingLevel } from '../../../../../shared/voice-call-types'
 
 type UseLiveCallOptions = {
   apiKeyConfigured: boolean | null
@@ -10,6 +10,8 @@ type UseLiveCallOptions = {
   setTranscript: React.Dispatch<React.SetStateAction<TranscriptEntry[]>>
   /** Resolved Gemini Live model id for a new session (undefined = prefs/env default). */
   resolveModel: () => string | undefined
+  /** Resolved thinking level for a new session (applied only to thinking-capable models). */
+  resolveThinkingLevel: () => VoiceThinkingLevel
 }
 
 /** Live call mode state: real-time two-way Gemini audio, no Pi CLI injection. */
@@ -18,7 +20,8 @@ export function useLiveCall({
   onNeedKey,
   setErrorMessage,
   setTranscript,
-  resolveModel
+  resolveModel,
+  resolveThinkingLevel
 }: UseLiveCallOptions) {
   const [liveCallId, setLiveCallId] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<VoiceLiveStatus>('idle')
@@ -104,7 +107,10 @@ export function useLiveCall({
     setLiveMuted(false)
     setErrorMessage(null)
     try {
-      await window.api?.voiceCall?.live?.start(newId, { model: resolveModel() })
+      await window.api?.voiceCall?.live?.start(newId, {
+        model: resolveModel(),
+        thinkingLevel: resolveThinkingLevel()
+      })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal memulai live call')
       setLiveStatus('idle')

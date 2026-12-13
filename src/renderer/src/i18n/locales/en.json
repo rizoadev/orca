@@ -33966,7 +33966,8 @@
         "tempo": "Tempo",
         "title": "Voice agent settings",
         "liveModel": "Live model",
-        "liveModelId": "Model id"
+        "liveModelId": "Model id",
+        "thinkingLevel": "Thinking"
       },
       "sendFailed": "Instruksi gagal dikirim ke chat. Coba lagi."
     },
