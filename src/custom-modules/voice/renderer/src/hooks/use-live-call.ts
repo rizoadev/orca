@@ -12,6 +12,8 @@ type UseLiveCallOptions = {
   resolveModel: () => string | undefined
   /** Resolved thinking level for a new session (applied only to thinking-capable models). */
   resolveThinkingLevel: () => VoiceThinkingLevel
+  /** Resolved agent voice + system instruction for a new session. */
+  resolveAgent: () => { voice: string; systemInstruction: string }
 }
 
 /** Live call mode state: real-time two-way Gemini audio, no Pi CLI injection. */
@@ -21,7 +23,8 @@ export function useLiveCall({
   setErrorMessage,
   setTranscript,
   resolveModel,
-  resolveThinkingLevel
+  resolveThinkingLevel,
+  resolveAgent
 }: UseLiveCallOptions) {
   const [liveCallId, setLiveCallId] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<VoiceLiveStatus>('idle')
@@ -107,7 +110,10 @@ export function useLiveCall({
     setLiveMuted(false)
     setErrorMessage(null)
     try {
+      const agent = resolveAgent()
       await window.api?.voiceCall?.live?.start(newId, {
+        voice: agent.voice,
+        systemInstruction: agent.systemInstruction,
         model: resolveModel(),
         thinkingLevel: resolveThinkingLevel()
       })

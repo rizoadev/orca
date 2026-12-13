@@ -190,7 +190,7 @@ export function VoiceSettingsDialog({
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             {t(
               'custom.voiceAgent.settings.hint',
-              'Agent, voice, and live model changes apply from the next call; tempo changes apply live to playback.'
+              'Agent, voice, and live model changes apply from the next call.'
             )}
           </p>
         </div>

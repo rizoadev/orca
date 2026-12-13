@@ -1,11 +1,8 @@
 import { Mic } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { VoiceMode } from './VoiceCallPanel'
 
 type Props = {
-  mode: VoiceMode
-  onToggleMode: (mode: VoiceMode) => void
   apiKeyConfigured: boolean | null
   maskedKey: string
   showKeySetup: boolean
@@ -16,8 +13,6 @@ type Props = {
 }
 
 export function VoiceCallHeader({
-  mode,
-  onToggleMode,
   apiKeyConfigured,
   maskedKey,
   showKeySetup,
@@ -49,29 +44,6 @@ export function VoiceCallHeader({
             </span>
           </Button>
         </div>
-      </div>
-
-      {/* Mode switcher */}
-      <div className="flex gap-1 border-b border-border p-1.5 bg-background">
-        {(
-          [
-            ['standby', 'Standby → Pi CLI'],
-            ['live', 'Live Call']
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onToggleMode(id)}
-            className={`flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
-              mode === id
-                ? 'bg-primary/10 text-foreground'
-                : 'text-muted-foreground hover:bg-accent'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {/* API Key Form */}

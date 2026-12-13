@@ -93,8 +93,12 @@ Semua touch points dijaga agar minimal dan otomatis diinjeksi via `./src/custom-
 
 ## Live Call (composer + bot boxes)
 
-Selain panel Right Sidebar (Pi Standby, disabled), modul voice kini punya mode **Live Call**: tombol phone di
-**native chat composer** dan di **kotak komentar bot** membuka panel voice call Gemini Live inline (lazy).
+Panel Right Sidebar kini **live-only**: tab mode **Standby → Pi CLI** dihilangkan (panel
+`VoiceCallPanel.tsx` hanya merender `LiveCallPanel` + baris pengaturan agent/model). Sesi standby di
+main-process (`voice-call-session.ts` + IPC `voiceCall:start`) tetap ada untuk entry point lain; UI
+tab-nya tinggal ditambahkan balik bila perlu. Selain itu, modul voice punya mode **Live Call**: tombol
+phone di **native chat composer** dan di **kotak komentar bot** membuka panel voice call Gemini Live
+inline (lazy).
 `VoiceChatRelay` memungkinkan panel itu mengirim prompt yang diucapkan langsung ke sesi chat yang
 meng-host-nya (`transport.send`) — kalau tak ada relay, fallback ke terminal Pi CLI (pty).
 
