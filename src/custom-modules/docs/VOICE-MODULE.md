@@ -168,6 +168,15 @@ Catatan untuk `gemini-3.8-live`: `thinkingLevel` tidak didukung — jangan ditam
 
 Jika Google menolak koneksi dengan kode `1008` dan menyebut model tidak ditemukan, model default sudah tidak aktif lagi — ganti lewat `GEMINI_LIVE_MODEL`.
 
+**Pemilih Live model di UI**: dialog settings voice (ikon gear di panel Google Voice) punya baris
+**Live model** — daftar kurasi di `live-model-presets.ts` (`gemini-3.8-live`, `gemini-3.8-live-extended-thinking`,
+`gemini-3.5-transcribe-live`) plus opsi custom (id model bebas). Pilihan tersimpan di
+`~/.orca/voice-prefs.json` (field `liveModel`) dan dikirim ke `GeminiLiveClient` saat call start
+(standby maupun live). Prioritas resolusi: arg `start()` > pref `liveModel` > env
+`GEMINI_LIVE_MODEL`/default — memilih preset "default" sengaja tidak menulis apa pun ke arg,
+supaya override env tetap berlaku. Tanpa UI thinking level: `gemini-3.8-live` tak mendukung
+`thinkingLevel`, model extended-thinking memakai default-nya sendiri.
+
 ---
 
 ## Voice Agent Switching (preset, tempo, processed-relay)

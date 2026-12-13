@@ -19,11 +19,14 @@ export type VoiceCallStartArgs = {
   systemInstruction?: string
   /** 'standby' (default): Pi CLI injection. 'live': bidirectional real-time audio call, no injection. */
   mode?: 'standby' | 'live'
+  /** Gemini Live model id; falls back to voice prefs `liveModel`, then GEMINI_LIVE_MODEL. */
+  model?: string
 }
 
 export type VoiceLiveStartArgs = {
   voice?: string
   systemInstruction?: string
+  model?: string
 }
 
 /** Voice module UI prefs, persisted by the main process (~/.orca/voice-prefs.json). */
@@ -31,6 +34,8 @@ export type VoicePrefs = {
   agentId?: string
   customVoice?: string
   speechRate?: number
+  /** Selected Gemini Live model id (e.g. 'gemini-3.8-live-extended-thinking'); absent = env/default. */
+  liveModel?: string
 }
 
 export type VoiceCallKeyStatus = {

@@ -14,26 +14,37 @@ import { Slider } from '@/components/ui/slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { VOICE_AGENT_PRESETS, VOICE_CUSTOM_AGENT_ID } from '../live-call/voice-agent-presets'
+import { LIVE_MODEL_CUSTOM_ID, LIVE_MODEL_PRESETS } from '../live-call/live-model-presets'
 
 type VoiceSettingsDialogProps = {
   agentId: string
   customVoice: string
   speechRate: number
+  liveModel: string
+  customModel: string
   onAgentChange: (agentId: string) => void
   onCustomVoiceChange: (value: string) => void
   onCustomVoiceBlur: () => void
   onSpeechRateChange: (rate: number) => void
+  onLiveModelChange: (model: string) => void
+  onCustomModelChange: (value: string) => void
+  onCustomModelBlur: () => void
 }
 
-/** Cog button + settings modal for the voice agent, custom voice and tempo. */
+/** Cog button + settings modal for the voice agent, custom voice, tempo and Live model. */
 export function VoiceSettingsDialog({
   agentId,
   customVoice,
   speechRate,
+  liveModel,
+  customModel,
   onAgentChange,
   onCustomVoiceChange,
   onCustomVoiceBlur,
-  onSpeechRateChange
+  onSpeechRateChange,
+  onLiveModelChange,
+  onCustomModelChange,
+  onCustomModelBlur
 }: VoiceSettingsDialogProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const t = useTranslate()
@@ -110,10 +121,46 @@ export function VoiceSettingsDialog({
             </span>
           </div>
 
+          <div className="flex items-center gap-2">
+            <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
+              {t('custom.voiceAgent.settings.liveModel', 'Live model')}
+            </label>
+            <Select value={liveModel} onValueChange={onLiveModelChange}>
+              <SelectTrigger className="h-7 flex-1 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LIVE_MODEL_PRESETS.map((preset) => (
+                  <SelectItem key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </SelectItem>
+                ))}
+                <SelectItem value={LIVE_MODEL_CUSTOM_ID}>
+                  {t('custom.voiceAgent.settings.custom', 'Custom')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {liveModel === LIVE_MODEL_CUSTOM_ID && (
+            <div className="flex items-center gap-2">
+              <label className="w-16 shrink-0 text-[11px] text-muted-foreground">
+                {t('custom.voiceAgent.settings.liveModelId', 'Model id')}
+              </label>
+              <Input
+                value={customModel}
+                onChange={(event) => onCustomModelChange(event.target.value)}
+                onBlur={onCustomModelBlur}
+                placeholder="mis. gemini-4-live"
+                className="h-7 flex-1 text-xs"
+              />
+            </div>
+          )}
+
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             {t(
               'custom.voiceAgent.settings.hint',
-              'Agent and voice changes apply from the next call; tempo changes apply live to playback.'
+              'Agent, voice, and live model changes apply from the next call; tempo changes apply live to playback.'
             )}
           </p>
         </div>

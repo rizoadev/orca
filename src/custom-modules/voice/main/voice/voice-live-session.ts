@@ -5,6 +5,7 @@ import type {
 } from '../../../../shared/voice-call-types'
 import { GeminiLiveClient, type GeminiLiveHandlers } from './gemini-live-client'
 import { readGeminiApiKey } from './gemini-api-key-store'
+import { resolveLiveModelId } from './voice-prefs-store'
 
 // Live call mode: two-way real-time conversation. Gemini answers with audio and
 // the user can barge in; nothing is injected into the Pi CLI.
@@ -139,6 +140,7 @@ export function startVoiceLiveCall(
   session.client = new GeminiLiveClient(
     {
       apiKey,
+      model: resolveLiveModelId(args.model),
       voice: args.voice ?? 'Leda',
       systemInstruction: args.systemInstruction ?? LIVE_SYSTEM_INSTRUCTION
     },

@@ -33961,10 +33961,12 @@
         "custom": "Custom",
         "customTag": "(custom)",
         "customVoice": "Voice name",
-        "hint": "Agent and voice changes apply from the next call; tempo changes apply live to playback.",
+        "hint": "Agent, voice, and live model changes apply from the next call; tempo changes apply live to playback.",
         "label": "{{name}} · {{rate}}×",
         "tempo": "Tempo",
-        "title": "Voice agent settings"
+        "title": "Voice agent settings",
+        "liveModel": "Live model",
+        "liveModelId": "Model id"
       },
       "sendFailed": "Instruksi gagal dikirim ke chat. Coba lagi."
     },

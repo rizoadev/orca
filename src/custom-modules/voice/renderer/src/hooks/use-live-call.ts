@@ -8,6 +8,8 @@ type UseLiveCallOptions = {
   onNeedKey: () => void
   setErrorMessage: (message: string | null) => void
   setTranscript: React.Dispatch<React.SetStateAction<TranscriptEntry[]>>
+  /** Resolved Gemini Live model id for a new session (undefined = prefs/env default). */
+  resolveModel: () => string | undefined
 }
 
 /** Live call mode state: real-time two-way Gemini audio, no Pi CLI injection. */
@@ -15,7 +17,8 @@ export function useLiveCall({
   apiKeyConfigured,
   onNeedKey,
   setErrorMessage,
-  setTranscript
+  setTranscript,
+  resolveModel
 }: UseLiveCallOptions) {
   const [liveCallId, setLiveCallId] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<VoiceLiveStatus>('idle')
@@ -101,7 +104,7 @@ export function useLiveCall({
     setLiveMuted(false)
     setErrorMessage(null)
     try {
-      await window.api?.voiceCall?.live?.start(newId)
+      await window.api?.voiceCall?.live?.start(newId, { model: resolveModel() })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal memulai live call')
       setLiveStatus('idle')

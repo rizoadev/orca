@@ -1,6 +1,7 @@
 import type { VoiceCallEvent, VoiceCallStartArgs } from '../../../../shared/voice-call-types'
 import { GeminiLiveClient, type GeminiLiveHandlers } from './gemini-live-client'
 import { readGeminiApiKey } from './gemini-api-key-store'
+import { resolveLiveModelId } from './voice-prefs-store'
 
 type Emit = (event: VoiceCallEvent) => void
 
@@ -149,6 +150,7 @@ export function startVoiceCall(callId: string, args: VoiceCallStartArgs, emit: E
   session.client = new GeminiLiveClient(
     {
       apiKey,
+      model: resolveLiveModelId(args.model),
       voice: args.voice ?? 'Leda',
       systemInstruction: args.systemInstruction
     },

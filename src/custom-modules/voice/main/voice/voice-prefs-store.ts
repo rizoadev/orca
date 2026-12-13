@@ -37,6 +37,8 @@ function sanitize(raw: unknown): VoicePrefs {
       prefs.customVoice = value.trim()
     } else if (key === 'speechRate' && typeof value === 'number' && Number.isFinite(value)) {
       prefs.speechRate = clampSpeechRate(value)
+    } else if (key === 'liveModel' && typeof value === 'string' && value.trim()) {
+      prefs.liveModel = value.trim()
     }
   }
   return prefs
@@ -63,6 +65,18 @@ export function saveVoicePrefs(prefs: VoicePrefs): void {
     mode: 0o600
   })
   cached = clean
+}
+
+/**
+ * Resolve the Gemini Live model for a new session: explicit call arg > saved pref.
+ * When both are absent the client falls back to GEMINI_LIVE_MODEL env / default.
+ */
+export function resolveLiveModelId(modelArg?: string): string | undefined {
+  const trimmed = modelArg?.trim()
+  if (trimmed) {
+    return trimmed
+  }
+  return getVoicePrefs().liveModel
 }
 
 export function clearVoicePrefs(): void {

@@ -19,10 +19,15 @@ type ControlsProps = {
   agentId: string
   customVoice: string
   speechRate: number
+  liveModel: string
+  customModel: string
   onAgentChange: (agentId: string) => void
   onCustomVoiceChange: (value: string) => void
   onCustomVoiceBlur: () => void
   onSpeechRateChange: (rate: number) => void
+  onLiveModelChange: (model: string) => void
+  onCustomModelChange: (value: string) => void
+  onCustomModelBlur: () => void
 }
 
 export function VoiceCallControls({
@@ -38,10 +43,15 @@ export function VoiceCallControls({
   agentId,
   customVoice,
   speechRate,
+  liveModel,
+  customModel,
   onAgentChange,
   onCustomVoiceChange,
   onCustomVoiceBlur,
-  onSpeechRateChange
+  onSpeechRateChange,
+  onLiveModelChange,
+  onCustomModelChange,
+  onCustomModelBlur
 }: ControlsProps): React.JSX.Element {
   const t = useTranslate()
   const preset = VOICE_AGENT_PRESETS.find((p) => p.id === agentId)
@@ -68,10 +78,15 @@ export function VoiceCallControls({
             agentId={agentId}
             customVoice={customVoice}
             speechRate={speechRate}
+            liveModel={liveModel}
+            customModel={customModel}
             onAgentChange={onAgentChange}
             onCustomVoiceChange={onCustomVoiceChange}
             onCustomVoiceBlur={onCustomVoiceBlur}
             onSpeechRateChange={onSpeechRateChange}
+            onLiveModelChange={onLiveModelChange}
+            onCustomModelChange={onCustomModelChange}
+            onCustomModelBlur={onCustomModelBlur}
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">

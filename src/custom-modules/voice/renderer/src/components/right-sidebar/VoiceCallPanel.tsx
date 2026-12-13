@@ -11,12 +11,15 @@ import { useVoiceMic } from '../../hooks/use-voice-mic'
 import { useVoicePiSummary } from '../../hooks/use-voice-pi-summary'
 import { useStandbyCallEvents } from '../../hooks/use-standby-call-events'
 import { useLiveCall } from '../../hooks/use-live-call'
+import { useGeminiKeySetup } from '../../hooks/use-gemini-key-setup'
+import { useLiveModelPrefs } from '../../hooks/use-live-model-prefs'
 import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
 import { VoiceCallControls } from './voice-call-controls'
 import { LiveCallPanel } from './live-call-panel'
 import { VoiceCallHeader } from './VoiceCallHeader'
 import { playCallChime } from '../../hooks/voice-call-chime'
 import { VOICE_CUSTOM_AGENT_ID, resolveVoiceAgent } from '../live-call/voice-agent-presets'
+import { LIVE_MODEL_DEFAULT_ID } from '../live-call/live-model-presets'
 import type { VoiceCallStatus, VoicePrefs } from '../../../../../../shared/voice-call-types'
 
 export type VoiceMode = 'standby' | 'live'
@@ -36,11 +39,6 @@ export function VoiceCallPanel(): React.JSX.Element {
   // User mute, independent of the echo gate: hold your mic without stopping the call.
   const mutedRef = useRef(false)
   const [muted, setMuted] = useState(false)
-  // Gemini API key state for the shared header (standby + live modes).
-  const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean | null>(null)
-  const [maskedKey, setMaskedKey] = useState('')
-  const [apiKeyInput, setApiKeyInput] = useState('')
-  const [showKeySetup, setShowKeySetup] = useState(false)
   const [inputText, setInputText] = useState('')
   const distillFailureNotifiedRef = useRef(false)
 
@@ -111,19 +109,7 @@ export function VoiceCallPanel(): React.JSX.Element {
     setMuted(mutedRef.current)
   }, [])
 
-  const refreshKeyStatus = useCallback(async (): Promise<void> => {
-    try {
-      const res = await window.api?.voiceCall?.getKeyStatus()
-      setApiKeyConfigured(res?.gemini ?? false)
-      setMaskedKey(res?.maskedKey ?? '')
-    } catch {
-      setApiKeyConfigured(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void refreshKeyStatus()
-  }, [refreshKeyStatus])
+  const keySetup = useGeminiKeySetup()
 
   const { resetCallNotices } = useStandbyCallEvents({
     relay,
@@ -140,32 +126,32 @@ export function VoiceCallPanel(): React.JSX.Element {
     setTranscript
   })
 
-  const liveCall = useLiveCall({
-    apiKeyConfigured,
-    onNeedKey: () => setShowKeySetup(true),
-    setErrorMessage,
-    setTranscript
-  })
-
-  const statusRef = useRef<VoiceCallStatus>(status)
-  statusRef.current = status
-
   const persistPrefs = (prefs: VoicePrefs): void => {
     if (prefsLoadedRef.current) {
       void window.api?.voiceCall?.saveVoicePrefs?.(prefs)
     }
   }
 
-  const startCall = async (options?: { agentId?: string; customVoice?: string }): Promise<void> => {
-    try {
-      const res = await window.api?.voiceCall?.getKeyStatus()
-      setApiKeyConfigured(res?.gemini ?? false)
-      setMaskedKey(res?.maskedKey ?? '')
-      if (!res?.gemini) {
-        toast.error('Google Gemini API key belum diatur. Set di Settings → Accounts → Gemini.')
-        return
-      }
-    } catch {
+  const persistModelPref = (liveModel: string | undefined): void => {
+    persistPrefs({ agentId, customVoice, speechRate, liveModel })
+  }
+
+  const modelPrefs = useLiveModelPrefs({ persist: persistModelPref })
+
+  const liveCall = useLiveCall({
+    apiKeyConfigured: keySetup.apiKeyConfigured,
+    onNeedKey: () => keySetup.setShowKeySetup(true),
+    setErrorMessage,
+    setTranscript,
+    resolveModel: modelPrefs.resolveLiveModel
+  })
+
+  const startCall = async (options?: {
+    agentId?: string
+    customVoice?: string
+    model?: string
+  }): Promise<void> => {
+    if (!(await keySetup.refreshKeyStatus())) {
       toast.error('Google Gemini API key belum diatur. Set di Settings → Accounts → Gemini.')
       return
     }
@@ -188,7 +174,8 @@ export function VoiceCallPanel(): React.JSX.Element {
       playCallChime('start')
       await window.api?.voiceCall?.start(newId, {
         voice: resolved.voice,
-        systemInstruction: resolved.systemInstruction
+        systemInstruction: resolved.systemInstruction,
+        model: options?.model ?? modelPrefs.resolveLiveModel()
       })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal memulai koneksi voice')
@@ -209,13 +196,23 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const handleAgentChange = (nextAgentId: string): void => {
     setAgentId(nextAgentId)
-    persistPrefs({ agentId: nextAgentId, customVoice, speechRate })
+    persistPrefs({
+      agentId: nextAgentId,
+      customVoice,
+      speechRate,
+      liveModel: modelPrefs.resolveLiveModel()
+    })
     void restartCall({ agentId: nextAgentId, customVoice })
   }
 
   const handleCustomVoiceChange = (value: string): void => {
     setCustomVoice(value)
-    persistPrefs({ agentId, customVoice: value, speechRate })
+    persistPrefs({
+      agentId,
+      customVoice: value,
+      speechRate,
+      liveModel: modelPrefs.resolveLiveModel()
+    })
   }
 
   const handleCustomVoiceBlur = (): void => {
@@ -226,7 +223,12 @@ export function VoiceCallPanel(): React.JSX.Element {
 
   const handleSpeechRateChange = (value: number): void => {
     setSpeechRate(value)
-    persistPrefs({ agentId, customVoice, speechRate: value })
+    persistPrefs({
+      agentId,
+      customVoice,
+      speechRate: value,
+      liveModel: modelPrefs.resolveLiveModel()
+    })
   }
 
   const endCall = async (): Promise<void> => {
@@ -275,21 +277,6 @@ export function VoiceCallPanel(): React.JSX.Element {
     ])
   }
 
-  const saveKey = async (): Promise<void> => {
-    if (!apiKeyInput.trim()) {
-      return
-    }
-    try {
-      await window.api?.voiceCall?.saveGeminiApiKey(apiKeyInput.trim())
-      setApiKeyInput('')
-      setShowKeySetup(false)
-      await refreshKeyStatus()
-      toast.success('Gemini API key berhasil disimpan permanen!')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan key')
-    }
-  }
-
   useEffect(() => {
     let cancelled = false
     const boot = async (): Promise<void> => {
@@ -311,8 +298,12 @@ export function VoiceCallPanel(): React.JSX.Element {
       if (prefs.speechRate) {
         setSpeechRate(prefs.speechRate)
       }
+      modelPrefs.restoreFromPrefs(prefs.liveModel)
       prefsLoadedRef.current = true
-      void startCall({ agentId: prefs.agentId, customVoice: prefs.customVoice })
+      // The default preset id stays unset so GEMINI_LIVE_MODEL env overrides keep working.
+      const bootModel =
+        prefs.liveModel && prefs.liveModel !== LIVE_MODEL_DEFAULT_ID ? prefs.liveModel : undefined
+      void startCall({ agentId: prefs.agentId, customVoice: prefs.customVoice, model: bootModel })
     }
     void boot()
     return () => {
@@ -333,13 +324,13 @@ export function VoiceCallPanel(): React.JSX.Element {
     <VoiceCallHeader
       mode={mode}
       onToggleMode={toggleMode}
-      apiKeyConfigured={apiKeyConfigured}
-      maskedKey={maskedKey}
-      showKeySetup={showKeySetup}
-      onToggleKeySetup={() => setShowKeySetup((v) => !v)}
-      apiKeyInput={apiKeyInput}
-      onApiKeyInputChange={setApiKeyInput}
-      onSaveKey={() => void saveKey()}
+      apiKeyConfigured={keySetup.apiKeyConfigured}
+      maskedKey={keySetup.maskedKey}
+      showKeySetup={keySetup.showKeySetup}
+      onToggleKeySetup={() => keySetup.setShowKeySetup((v) => !v)}
+      apiKeyInput={keySetup.apiKeyInput}
+      onApiKeyInputChange={keySetup.setApiKeyInput}
+      onSaveKey={() => void keySetup.saveKey()}
     />
   )
 
@@ -371,10 +362,15 @@ export function VoiceCallPanel(): React.JSX.Element {
             agentId={agentId}
             customVoice={customVoice}
             speechRate={speechRate}
+            liveModel={modelPrefs.liveModel}
+            customModel={modelPrefs.customModel}
             onAgentChange={handleAgentChange}
             onCustomVoiceChange={handleCustomVoiceChange}
             onCustomVoiceBlur={handleCustomVoiceBlur}
             onSpeechRateChange={handleSpeechRateChange}
+            onLiveModelChange={modelPrefs.handleLiveModelChange}
+            onCustomModelChange={modelPrefs.handleCustomModelChange}
+            onCustomModelBlur={modelPrefs.handleCustomModelBlur}
             muted={muted}
             onMuteToggle={toggleMute}
           />
