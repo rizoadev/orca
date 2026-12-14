@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseDistillResult } from './voice-distill-parse'
+import { buildDistillPrompt, parseDistillResult } from './voice-distill-parse'
 
 // Invariant: the host-chat relay only ever submits what parseDistillResult returns, so a
 // regression that leaks raw text or fails to honour SKIP silently corrupts the chat prompts.
@@ -34,5 +34,17 @@ describe('parseDistillResult', () => {
       submit: 'Refactor the payment module',
       skipped: false
     })
+  })
+})
+
+// Invariant: guardrails are injected verbatim only when present, so the distill prompt enforces
+// the manager bot's rules (and never advertises a GUARDRAILS section that does not exist).
+describe('buildDistillPrompt guardrails', () => {
+  it('injects guardrails when passed and omits the section otherwise', () => {
+    const guardrails = 'Never touch production data. Always verify with a test run.'
+    const withGuardrails = buildDistillPrompt('u', 'a', guardrails)
+    expect(withGuardrails).toContain('GUARDRAILS')
+    expect(withGuardrails).toContain(guardrails)
+    expect(buildDistillPrompt('u', 'a')).not.toContain('GUARDRAILS')
   })
 })

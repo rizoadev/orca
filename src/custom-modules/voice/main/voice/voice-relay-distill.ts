@@ -1,4 +1,5 @@
 import { readGeminiApiKey } from './gemini-api-key-store'
+import { readVoiceGuardrails } from './voice-guardrails'
 import { buildDistillPrompt, DISTILL_MODEL, parseDistillResult } from './voice-distill-parse'
 import type { VoiceDistillArgs, VoiceDistillResult } from '../../../../shared/voice-call-types'
 
@@ -21,6 +22,11 @@ export async function distillVoiceRelay(args: VoiceDistillArgs): Promise<VoiceDi
     return { skipped: true }
   }
   const agentReply = String(args?.agentReply ?? '').trim()
+  if (!agentReply) {
+    return skipped('no agent response yet')
+  }
+
+  const guardrails = await readVoiceGuardrails()
 
   let apiKey: string
   try {
@@ -36,7 +42,10 @@ export async function distillVoiceRelay(args: VoiceDistillArgs): Promise<VoiceDi
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [
-          { role: 'user', parts: [{ text: buildDistillPrompt(userUtterance, agentReply) }] }
+          {
+            role: 'user',
+            parts: [{ text: buildDistillPrompt(userUtterance, agentReply, guardrails) }]
+          }
         ],
         generationConfig: { temperature: 0, maxOutputTokens: 300 }
       }),

@@ -43,7 +43,7 @@ export function LiveCallToggleButton({
 export function LiveCallPanel(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="scrollbar-sleek mb-2 max-h-96 w-full overflow-y-auto rounded-lg border border-border bg-background/50 opacity-80">
+    <div className="scrollbar-sleek mb-2 max-h-[200px] w-full overflow-y-auto rounded-lg border border-border/80 bg-background/50">
       <Suspense
         fallback={
           <div className="p-3 text-xs text-muted-foreground">
