@@ -5,6 +5,7 @@ import type {
 } from '../../../../shared/voice-call-types'
 import { GeminiLiveClient, type GeminiLiveHandlers } from './gemini-live-client'
 import { readGeminiApiKey } from './gemini-api-key-store'
+import { resolveLiveModelId, resolveLiveThinkingLevel } from './voice-prefs-store'
 
 // Live call mode: two-way real-time conversation. Gemini answers with audio and
 // the user can barge in; nothing is injected into the Pi CLI.
@@ -12,6 +13,17 @@ const LIVE_SYSTEM_INSTRUCTION =
   'Kamu adalah asisten percakapan suara real-time. Jawab dengan natural dan singkat dalam Bahasa Indonesia. ' +
   'Jangan pernah menyebut Pi CLI, terminal, atau menginstruksikan pengguna menyalin teks ke terminal. ' +
   'Percakapan ini murni suara dua arah.'
+
+/**
+ * A text-only Live model cannot answer with audio, so a live call started with one is silent.
+ * Fall back to the default conversational model instead of starting a dead session.
+ */
+function resolveLiveCapableModel(model: string | undefined): string | undefined {
+  if (!model) {
+    return undefined
+  }
+  return model.includes('transcribe-live') ? undefined : model
+}
 
 type VoiceLiveSession = {
   callId: string
@@ -139,6 +151,8 @@ export function startVoiceLiveCall(
   session.client = new GeminiLiveClient(
     {
       apiKey,
+      model: resolveLiveCapableModel(resolveLiveModelId(args.model)),
+      thinkingLevel: resolveLiveThinkingLevel(args.thinkingLevel),
       voice: args.voice ?? 'Leda',
       systemInstruction: args.systemInstruction ?? LIVE_SYSTEM_INSTRUCTION
     },

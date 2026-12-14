@@ -33950,7 +33950,17 @@
     "voiceCall": {
       "close": "Tutup Live Call",
       "open": "Buka Live Call",
-      "loading": "Memuat Live Call…"
+      "loading": "Memuat Live Call…",
+      "queuedPrompts": "Prompt antrian",
+      "queueSaved": "Prompt antrian disimpan.",
+      "queueChanged": "Prompt berubah di chat. Muat ulang dan coba lagi.",
+      "queueNotEditable": "Prompt ini tidak bisa diedit.",
+      "queueSaveFailed": "Gagal menyimpan prompt antrian.",
+      "queueRemoved": "Prompt antrian dihapus.",
+      "queueSave": "Simpan",
+      "queueCancel": "Batal",
+      "queueEdit": "Edit prompt antrian",
+      "queueRemove": "Hapus prompt antrian"
     },
     "voiceAgent": {
       "processedSent": "Instruksi dikirim ke chat",
@@ -33961,10 +33971,14 @@
         "custom": "Custom",
         "customTag": "(custom)",
         "customVoice": "Voice name",
-        "hint": "Agent and voice changes apply from the next call; tempo changes apply live to playback.",
+        "hint": "Agent, voice, and live model changes apply from the next call.",
         "label": "{{name}} · {{rate}}×",
         "tempo": "Tempo",
-        "title": "Voice agent settings"
+        "title": "Voice agent settings",
+        "liveModel": "Live model",
+        "liveModelId": "Model id",
+        "thinkingLevel": "Thinking",
+        "subtitle": "Agent & model"
       },
       "sendFailed": "Instruksi gagal dikirim ke chat. Coba lagi."
     },

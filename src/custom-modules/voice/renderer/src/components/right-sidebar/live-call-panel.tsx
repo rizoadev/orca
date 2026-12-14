@@ -3,7 +3,7 @@ import { Loader2, Mic, MicOff, Phone, PhoneOff, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAudioPlayback } from '../../hooks/use-audio-playback'
 import { useVoiceMic } from '../../hooks/use-voice-mic'
-import { VoiceCallBubble, type TranscriptEntry } from './voice-call-bubble'
+import type { TranscriptEntry } from './voice-call-bubble'
 import type { VoiceLiveEvent, VoiceLiveStatus } from '../../../../../../shared/voice-call-types'
 
 type Props = {
@@ -110,6 +110,12 @@ export function LiveCallPanel({
 
   const isConnected = status === 'listening' || status === 'speaking'
 
+  // Prompter view: the agent line currently being spoken stays large and highlighted;
+  // everything before it is dimmed history. User speech is a small muted line.
+  const activeAgentId = isConnected
+    ? [...transcript].toReversed().find((entry) => entry.role === 'gemini')?.id
+    : undefined
+
   return (
     <div className="flex h-full flex-col">
       {/* Start / Stop / Mute + status */}
@@ -187,8 +193,8 @@ export function LiveCallPanel({
         </div>
       </div>
 
-      {/* Transcript */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+      {/* Prompter transcript */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
         {transcript.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground p-4">
             <Mic className="size-8 stroke-[1.5] mb-2 opacity-50" />
@@ -199,7 +205,25 @@ export function LiveCallPanel({
             </p>
           </div>
         ) : (
-          transcript.map((item) => <VoiceCallBubble key={item.id} item={item} />)
+          transcript.map((item) =>
+            item.role === 'user' ? (
+              <p key={item.id} className="text-[11px] leading-snug text-muted-foreground">
+                <span className="mr-1.5 opacity-70">Anda</span>
+                {item.text}
+              </p>
+            ) : (
+              <p
+                key={item.id}
+                className={
+                  item.id === activeAgentId
+                    ? 'rounded-md bg-muted/50 px-2 py-1.5 text-base font-medium leading-relaxed text-foreground'
+                    : 'text-xs leading-relaxed text-muted-foreground'
+                }
+              >
+                {item.text}
+              </p>
+            )
+          )
         )}
       </div>
     </div>

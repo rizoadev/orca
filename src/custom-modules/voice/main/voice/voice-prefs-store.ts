@@ -1,7 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { VoicePrefs } from '../../../../shared/voice-call-types'
+import {
+  isVoiceThinkingLevel,
+  type VoicePrefs,
+  type VoiceThinkingLevel
+} from '../../../../shared/voice-call-types'
 
 const VOICE_PREFS_FILE = 'voice-prefs.json'
 let cached: VoicePrefs | null = null
@@ -37,6 +41,10 @@ function sanitize(raw: unknown): VoicePrefs {
       prefs.customVoice = value.trim()
     } else if (key === 'speechRate' && typeof value === 'number' && Number.isFinite(value)) {
       prefs.speechRate = clampSpeechRate(value)
+    } else if (key === 'liveModel' && typeof value === 'string' && value.trim()) {
+      prefs.liveModel = value.trim()
+    } else if (key === 'liveThinkingLevel' && isVoiceThinkingLevel(value)) {
+      prefs.liveThinkingLevel = value
     }
   }
   return prefs
@@ -63,6 +71,31 @@ export function saveVoicePrefs(prefs: VoicePrefs): void {
     mode: 0o600
   })
   cached = clean
+}
+
+/**
+ * Resolve the Gemini Live model for a new session: explicit call arg > saved pref.
+ * When both are absent the client falls back to GEMINI_LIVE_MODEL env / default.
+ */
+export function resolveLiveModelId(modelArg?: string): string | undefined {
+  const trimmed = modelArg?.trim()
+  if (trimmed) {
+    return trimmed
+  }
+  return getVoicePrefs().liveModel
+}
+
+/**
+ * Resolve the Live thinking level: explicit call arg > saved pref.
+ * When both are absent the client applies its LOW default for thinking-capable models.
+ */
+export function resolveLiveThinkingLevel(
+  levelArg?: VoiceThinkingLevel
+): VoiceThinkingLevel | undefined {
+  if (levelArg && isVoiceThinkingLevel(levelArg)) {
+    return levelArg
+  }
+  return getVoicePrefs().liveThinkingLevel
 }
 
 export function clearVoicePrefs(): void {

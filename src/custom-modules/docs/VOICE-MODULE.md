@@ -93,8 +93,12 @@ Semua touch points dijaga agar minimal dan otomatis diinjeksi via `./src/custom-
 
 ## Live Call (composer + bot boxes)
 
-Selain panel Right Sidebar (Pi Standby, disabled), modul voice kini punya mode **Live Call**: tombol phone di
-**native chat composer** dan di **kotak komentar bot** membuka panel voice call Gemini Live inline (lazy).
+Panel Right Sidebar kini **live-only**: tab mode **Standby → Pi CLI** dihilangkan (panel
+`VoiceCallPanel.tsx` hanya merender `LiveCallPanel` + baris pengaturan agent/model). Sesi standby di
+main-process (`voice-call-session.ts` + IPC `voiceCall:start`) tetap ada untuk entry point lain; UI
+tab-nya tinggal ditambahkan balik bila perlu. Selain itu, modul voice punya mode **Live Call**: tombol
+phone di **native chat composer** dan di **kotak komentar bot** membuka panel voice call Gemini Live
+inline (lazy).
 `VoiceChatRelay` memungkinkan panel itu mengirim prompt yang diucapkan langsung ke sesi chat yang
 meng-host-nya (`transport.send`) — kalau tak ada relay, fallback ke terminal Pi CLI (pty).
 
@@ -167,6 +171,21 @@ Model Live lain: `ai.google.dev/gemini-api/docs/models`. `gemini-live-client.ts`
 Catatan untuk `gemini-3.8-live`: `thinkingLevel` tidak didukung — jangan ditambahkan ke setup. Model transcribe-only punya batas sesi 10 menit, model conversational tidak.
 
 Jika Google menolak koneksi dengan kode `1008` dan menyebut model tidak ditemukan, model default sudah tidak aktif lagi — ganti lewat `GEMINI_LIVE_MODEL`.
+
+**Pemilih Live model di UI**: dialog settings voice (ikon gear di panel Google Voice) punya baris
+**Live model** — daftar kurasi di `live-model-presets.ts` (`gemini-3.8-live`, `gemini-3.8-live-extended-thinking`,
+`gemini-3.5-transcribe-live`) plus opsi custom (id model bebas). Pilihan tersimpan di
+`~/.orca/voice-prefs.json` (field `liveModel`) dan dikirim ke `GeminiLiveClient` saat call start
+(standby maupun live). Prioritas resolusi: arg `start()` > pref `liveModel` > env
+`GEMINI_LIVE_MODEL`/default — memilih preset "default" sengaja tidak menulis apa pun ke arg,
+supaya override env tetap berlaku.
+
+**Thinking level di UI**: utk model yang butuh reasoning (`gemini-3.8-live-extended-thinking`,
+`gemini-4-live`), `buildSetupMessage` mengirim `generationConfig.thinkingConfig.thinkingLevel`
+(default `LOW` kalau tak diset — API menolak setup extended-thinking tanpa level). `gemini-3.8-live`
+plain **tidak** menerima `thinkingConfig` (model itu menolak parameter itu). Di dialog settings,
+baris **Thinking** (LOW/MEDIUM/HIGH) muncul hanya saat model terpilih mendukung thinking; pilihannya
+tersimpan di `liveThinkingLevel` (`~/.orca/voice-prefs.json`) dengan resolusi arg `start()` > pref > LOW.
 
 ---
 

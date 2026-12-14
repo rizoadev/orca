@@ -1,13 +1,30 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { TranscriptEntry } from '../components/right-sidebar/voice-call-bubble'
-import type { VoiceLiveStatus } from '../../../../../shared/voice-call-types'
+import type { VoiceLiveStatus, VoiceThinkingLevel } from '../../../../../shared/voice-call-types'
 
 type UseLiveCallOptions = {
   apiKeyConfigured: boolean | null
   onNeedKey: () => void
   setErrorMessage: (message: string | null) => void
   setTranscript: React.Dispatch<React.SetStateAction<TranscriptEntry[]>>
+  /** Resolved Gemini Live model id for a new session (undefined = prefs/env default). */
+  resolveModel: () => string | undefined
+  /** Resolved thinking level for a new session (applied only to thinking-capable models). */
+  resolveThinkingLevel: () => VoiceThinkingLevel
+}
+
+/** Live output-transcription chunks arrive without spacing; join them readably. */
+function joinTranscript(current: string, chunk: string): string {
+  if (!current) {
+    return chunk
+  }
+  if (!chunk) {
+    return current
+  }
+  return /[\s\u2014-]$/.test(current) || /^[\s.,!?;:)\]}]/.test(chunk)
+    ? `${current}${chunk}`
+    : `${current} ${chunk}`
 }
 
 /** Live call mode state: real-time two-way Gemini audio, no Pi CLI injection. */
@@ -15,7 +32,9 @@ export function useLiveCall({
   apiKeyConfigured,
   onNeedKey,
   setErrorMessage,
-  setTranscript
+  setTranscript,
+  resolveModel,
+  resolveThinkingLevel
 }: UseLiveCallOptions) {
   const [liveCallId, setLiveCallId] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<VoiceLiveStatus>('idle')
@@ -65,8 +84,10 @@ export function useLiveCall({
           setTranscript((prev) => {
             const last = prev.at(-1)
             if (event.text && last && last.role === 'gemini') {
-              const updated = { ...last, text: `${last.text}${event.text}` }
-              return [...prev.slice(0, -1), updated]
+              return [
+                ...prev.slice(0, -1),
+                { ...last, text: joinTranscript(last.text, event.text) }
+              ]
             }
             if (!event.text) {
               return prev
@@ -101,7 +122,12 @@ export function useLiveCall({
     setLiveMuted(false)
     setErrorMessage(null)
     try {
-      await window.api?.voiceCall?.live?.start(newId)
+      // Live keeps its own conversational instruction: the standby agent presets describe a
+      // coding-agent front-end and make the live model talk about terminals and tools.
+      await window.api?.voiceCall?.live?.start(newId, {
+        model: resolveModel(),
+        thinkingLevel: resolveThinkingLevel()
+      })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal memulai live call')
       setLiveStatus('idle')
