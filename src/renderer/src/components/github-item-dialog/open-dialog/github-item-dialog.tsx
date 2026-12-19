@@ -39,6 +39,7 @@ function GitHubItemDialogItem({
   sourceContext,
   initialTab,
   backLabel = 'Back',
+  repoLabel = null,
   projectOrigin,
   onUse,
   tabBarTrailingSlot,
@@ -204,6 +205,7 @@ function GitHubItemDialogItem({
       ) : (
         <GitHubItemDialogPRHeader
           workItem={workItem}
+          repoLabel={repoLabel}
           backLabel={backLabel}
           onClose={onClose}
           localState={localState}
