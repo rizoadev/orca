@@ -10639,7 +10639,9 @@
           "bd16d363ed": "Codex accounts",
           "4d274a02f0": "OpenCode Go session cookie",
           "4d41177f74": "MiniMax session cookie",
-          "109431f707": "OpenCode Go workspace ID"
+          "109431f707": "OpenCode Go workspace ID",
+          "geminiApiKeyTitle": "Google Gemini API Key",
+          "geminiApiKeyDescription": "Used by the voice call feature to transcribe speech and read summaries aloud. Stored permanently via safeStorage (~/.orca)."
         },
         "AdvancedPane": {
           "40b29e0bf3": "Restart",
@@ -16927,6 +16929,20 @@
           "noArgs": "No args",
           "repoCustomArgs": "Repository custom args",
           "globalCustomArgs": "Global custom args"
+        },
+        "turso": {
+          "integration": {
+            "card": {
+              "description": "Store synced snippets in your Turso (libSQL) database.",
+              "connected": "Connected",
+              "notConfigured": "Not set up",
+              "dbUrl": "Database URL",
+              "authToken": "Auth token",
+              "hideToken": "Hide token",
+              "showToken": "Show token",
+              "learnMore": "Learn more"
+            }
+          }
         }
       },
       "right": {
@@ -17002,7 +17018,9 @@
           },
           "FileExplorerBackgroundMenu": {
             "3b5e2dcb8d": "New Folder",
-            "21fe46ed36": "New File"
+            "21fe46ed36": "New File",
+            "snippetSync": "Sync to GitLab Snippet",
+            "tursoSync": "Sync to Turso"
           },
           "FileExplorerRow": {
             "addc01145f": "Delete",
@@ -18526,6 +18544,142 @@
             "createInProgress": "Create PR in progress...",
             "workspaceHostUnresolved": "The workspace host is unresolved. Refresh the workspace and retry.",
             "branchDiscoveryFailed": "Branch discovery failed."
+          },
+          "pomodoroTimerStore": {
+            "focusComplete": "Focus session complete — time for a break",
+            "breakComplete": "Break over — back to focus"
+          },
+          "issuesPanel": {
+            "backToIssues": "Issues",
+            "noRepoTitle": "No repository selected",
+            "noRepoBody": "Select a git worktree to browse its open issues.",
+            "title": "Issues",
+            "openRepo": "Open repository",
+            "jiraChangeProject": "Change Jira project",
+            "linearChangeProject": "Change Linear project",
+            "newIssue": "New issue",
+            "refresh": "Refresh issues",
+            "discardedBranch": "Discarded branch {{value0}}.",
+            "branchLabel": "Branch: {{value0}}",
+            "discardConfirmTitle": "Discard branch {{value0}}?",
+            "discardConfirmBody": "The worktree folder and the branch will be removed. Any uncommitted changes will be lost. This does not affect the issue on the remote.",
+            "discardConfirmAction": "Discard",
+            "openWorktree": "Open worktree",
+            "openBtn": "Open worktree",
+            "createPrTitle": "Review changes and create a Pull Request / Merge Request",
+            "createPrBtn": "Create PR/MR",
+            "discardBtn": "Discard branch",
+            "aiBadge": {
+              "failed": "AI failed",
+              "done": "AI done · {{value0}}",
+              "working": "AI · {{value0}} · {{value1}}",
+              "openTab": "Open the AI worker terminal for {{value0}}"
+            },
+            "aiWorkCoalesced": "Queued follow-up for the existing AI run on {{value0}}.",
+            "aiWorkAlreadyRunning": "AI is already working on {{value0}}. Open that worktree to send a follow-up.",
+            "aiWorkCompleted": "AI finished issue {{value0}}. Review the branch, then create a PR/MR or discard.",
+            "detectingAgents": "Detecting agents…",
+            "noAgentsDetected": "No agents detected",
+            "defaultAgent": "Default",
+            "noActiveWorktree": "Select a worktree first.",
+            "orchestrationExists": "Orchestration task already exists for #{n}",
+            "orchestrationCreated": "Created orchestration task for #{n}",
+            "openBoard": "Board",
+            "askAiPlanShort": "Ask AI to plan",
+            "chooseAgent": "Plan with agent",
+            "askAiWorkShort": "Work with AI",
+            "workInBackground": "Work in background",
+            "workAndWatch": "Work & watch (open terminal)",
+            "toOrchestrationShort": "To orchestration",
+            "openOnGitHub": "Open on GitHub",
+            "openOnGitLab": "Open on GitLab",
+            "labelRemoved": "Removed label {{value0}}",
+            "labelAdded": "Added label {{value0}}",
+            "assigneeRemoved": "Unassigned {{value0}}",
+            "assigneeAdded": "Assigned {{value0}}",
+            "assignees": "Assignees",
+            "noAssignees": "No assignees found",
+            "searchPeople": "Search people…",
+            "labels": "Labels",
+            "noLabels": "No labels found",
+            "searchLabels": "Search labels…",
+            "createWorkspaceBtn": "Create workspace",
+            "statusOpen": "Open",
+            "statusClosed": "Closed",
+            "closeAsDuplicate": "Close as duplicate",
+            "duplicateOfPlaceholder": "Issue number (e.g. 42)",
+            "cancel": "Cancel",
+            "closeIssueShort": "Close",
+            "reopenIssue": "Open",
+            "closeAsCompleted": "Close as completed",
+            "closeAsNotPlanned": "Close as not planned",
+            "closeIssueMenuAction": "Close issue",
+            "selectedCount": "{{value0}} selected",
+            "loadingOptions": "Loading…",
+            "noMatchingOptions": "No matching options.",
+            "workAndWatchShort": "watch",
+            "askAiPlan": "Ask AI to plan and comment",
+            "askAiWork": "Work on this with AI",
+            "discussIssue": "Discuss this issue with AI",
+            "noAgent": "No AI agent is available to plan this issue.",
+            "aiPlanTabTitle": "AI plan · {{value0}}",
+            "agentLaunchFailed": "Failed to launch AI planner for this issue.",
+            "aiPlanStartedBackground": "AI is drafting a plan comment on {{value0}} in the background.",
+            "aiWorkTabTitle": "AI work · {{value0}}",
+            "aiWorkStarted": "AI is working on {{value0}}.",
+            "closeConfirmTitle": "Close issue {{value0}}?",
+            "closeConfirmBody": "This closes \"{{value0}}\" on {{value1}}. You can reopen it later from the provider.",
+            "closeIssue": "Close issue",
+            "linearNoTeam": "No Linear team is available in the attached workspace.",
+            "createFailed": "Failed to create issue.",
+            "createdLinear": "Created {{value0}}",
+            "linearAttachFirst": "Attach a Linear project before creating issues.",
+            "created": "Opened issue #{{value0}}",
+            "closeFailed": "Failed to close issue.",
+            "linearNoCompletedState": "No completed state is available for this Linear team.",
+            "markedDone": "Marked done: {{value0}}",
+            "closed": "Closed issue {{value0}}",
+            "jiraLabel": "Jira",
+            "linearLabel": "Linear",
+            "newIssueTitle": "New issue",
+            "newIssueBody": "Create a {{value0}} issue in {{value1}}.",
+            "jiraIssueType": "Issue type",
+            "issueTitle": "Title",
+            "issueTitlePlaceholder": "Short summary of the problem",
+            "issueDescription": "Description",
+            "issueDescriptionPlaceholder": "What needs to be fixed or built?",
+            "generating": "Generating…",
+            "generatePlan": "Generate GoT plan",
+            "generatingHint": "Scanning codebase + AI planning…",
+            "createIssue": "Create issue",
+            "githubDetail": "Issue detail",
+            "githubDetailBody": "GitHub issue detail",
+            "jiraAttachFirst": "Attach a Jira project and select an issue type.",
+            "createdJira": "Created {{key}}",
+            "jiraCreatedReload": "Issue created. Refresh to load it.",
+            "jiraNoDoneTransition": "No completed transition is available for this Jira issue.",
+            "loading": "Loading issues…",
+            "emptyTitle": "No open issues",
+            "emptyBody": "Open issues for this repository will show up here.",
+            "toOrchestration": "Convert to orchestration task",
+            "newWorktree": "New worktree for this issue",
+            "markDone": "Mark done",
+            "openInBrowser": "Open in browser",
+            "allLabel": "All",
+            "jiraNoSite": "No Jira site selected",
+            "jiraProjectAttached": "Jira project connected",
+            "jiraNotConnected": "Connect Jira in Settings → Integrations to browse Jira issues here.",
+            "jiraSite": "Site",
+            "jiraPickProject": "Pick a project",
+            "jiraSearchProjects": "Search projects…",
+            "jiraNoProjects": "No projects found",
+            "linearNoWorkspace": "No Linear workspace selected",
+            "linearProjectAttached": "Linear project connected",
+            "linearNotConnected": "Connect Linear in Settings → Integrations to browse Linear issues here.",
+            "linearTeam": "Team",
+            "linearPickProject": "Pick a project",
+            "linearSearchProjects": "Search projects…",
+            "linearNoProjects": "No projects found"
           }
         }
       },
@@ -19826,7 +19980,8 @@
           "39f018b052": "Unable to load file",
           "8a0898ae4c": "Text diff is unavailable for this file.",
           "3c6e71df22": "Text diff is unavailable for this file in branch compare.",
-          "6c4f1a8d2e": "Check details are unavailable."
+          "6c4f1a8d2e": "Check details are unavailable.",
+          "issueDetailsUnavailable": "Issue unavailable."
         },
         "EditorPanelHeader": {
           "4157f3cbf3": "Open Markdown Preview",
@@ -22834,6 +22989,30 @@
           "message": "{{name}} no longer accepts this computer. Re-pair to continue.",
           "repaired": "Re-paired with {{name}}."
         }
+      },
+      "statusbar": {
+        "CloudflareRelay": {
+          "title": "Cloudflare relay",
+          "active": "Tunnel active",
+          "provisioning": "Provisioning…",
+          "down": "Tunnel down",
+          "wsPort": "WS port",
+          "copyUrl": "Copy tunnel URL",
+          "restart": "Restart tunnel / WS"
+        }
+      },
+      "issueBoard": {
+        "noRepo": "Select a GitLab worktree to open its issue board.",
+        "gitlabOnly": "Issue Board is GitLab-only for now. Open a GitLab repo worktree.",
+        "back": "Back",
+        "title": "Issue Board",
+        "searchPlaceholder": "Search issues…",
+        "allLabels": "All labels",
+        "refresh": "Refresh",
+        "newIssue": "New issue",
+        "loading": "Loading issues…",
+        "columnOpen": "Open",
+        "columnClosed": "Closed"
       }
     },
     "i18n": {
@@ -22993,6 +23172,9 @@
         "title": "Orca refused this browser",
         "retry": "Try again"
       }
+    },
+    "common": {
+      "loading": "Loading…"
     }
   },
   "components": {
