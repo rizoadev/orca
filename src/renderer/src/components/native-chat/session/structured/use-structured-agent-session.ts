@@ -307,6 +307,10 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     }),
     stopPressed: stopControl.pressed,
     queuedMessages: queuedController,
+    /** Pane-ownership gate for session writes; null while the view is released. */
+    admit,
+    /** The host's raw queued-card list (bodies for fingerprints), beside the projected `queuedMessages` cards. */
+    rawQueuedMessages: transportState.queuedMessages,
     capturePresentation,
     /** A plain send would queue: the host takes it, the setting or a waiting command asks, and no unanswerable prompt blocks it. */
     sendsQueue: structuredAgentSessionSendQueues(queue),

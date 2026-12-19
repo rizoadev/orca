@@ -7,9 +7,22 @@ export const DISTILL_MODEL = process.env.GEMINI_DISTILL_MODEL || 'gemini-3.5-fla
  * Prompt handed to the text-only distiller. The reply is a single instruction line or the
  * exact sentinel `SKIP`; `parseDistillResult` is what turns that reply into a relay outcome.
  */
-export function buildDistillPrompt(userUtterance: string, agentReply: string): string {
+export function buildDistillPrompt(
+  userUtterance: string,
+  agentReply: string,
+  guardrails?: string | null
+): string {
   const user = userUtterance.trim() || '(empty)'
   const agent = agentReply.trim() || '(empty)'
+  const rules = guardrails?.trim()
+  // The "obey the guardrails" rule only appears when guardrails are actually injected below,
+  // so a guardrail-less prompt never advertises a GUARDRAILS section that does not exist.
+  const guardrailRule = rules
+    ? [
+        '- The distilled instruction must obey the GUARDRAILS below. If a request breaks a guardrail,',
+        '  reply SKIP or rewrite it as the guardrail-correct task (manager style: what, where, how to verify).'
+      ]
+    : []
   return [
     'You quietly distill spoken voice exchanges into work for a coding agent.',
     'Given the USER utterance and the ASSISTANT reply, decide whether the USER expressed an',
@@ -19,9 +32,12 @@ export function buildDistillPrompt(userUtterance: string, agentReply: string): s
     "  user's language, no preamble, no quotes, no markers.",
     '- If nothing is actionable (small talk, a question to the assistant, or the assistant',
     '  merely summarising work already done): reply exactly SKIP.',
+    '- If ASSISTANT has no real response yet (empty), reply exactly SKIP — never guess or forward.',
+    ...guardrailRule,
     '',
     `USER: ${user}`,
     `ASSISTANT: ${agent}`,
+    ...(rules ? ['', `GUARDRAILS (the manager's rules; apply to every distill):\n${rules}`] : []),
     '',
     'Instruction (or SKIP):'
   ].join('\n')
