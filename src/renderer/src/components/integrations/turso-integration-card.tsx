@@ -3,16 +3,17 @@ import { Database, ExternalLink, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { IntegrationCardDetails, IntegrationCardShell } from './presentation/integration-card-shell'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { appStoreActions } from '@/store/actions'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
 export function TursoIntegrationCard(): React.JSX.Element {
   const t = useTranslate()
-  const settings = useAppStore((s) => s.settings)
+  const settings = useAppStoreKey('settings')
   const tursoDatabaseUrl = settings?.tursoDatabaseUrl ?? ''
   const tursoAuthToken = settings?.tursoAuthToken ?? ''
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const [showToken, setShowToken] = useState(false)
 
   const configured = tursoDatabaseUrl.trim() !== '' && tursoAuthToken.trim() !== ''
