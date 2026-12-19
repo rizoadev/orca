@@ -1,4 +1,5 @@
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { OpenIssueDetailsState } from '../../../../../../shared/issue-details-tab' // custom-modules/issues
 import type { RecentlyClosedTabPosition } from '../../tabs/recently-closed-tab-position'
 import type { EditorFileOperationProvenance } from '@/lib/editor/file-operations/editor-file-operation-provenance'
 import type {
@@ -7,7 +8,6 @@ import type {
   GitCommitCompareSummary
 } from '../../../../../../shared/git/diff/git-diff-compare-types'
 import type { GitStatusEntry } from '../../../../../../shared/git/status/git-status-types'
-import type { OpenIssueDetailsState } from '../../../../../../shared/issue-details-tab'
 import type {
   BranchCompareSnapshot,
   CombinedDiffAlternate,
@@ -85,7 +85,7 @@ export type OpenFile = {
   /** Why: CI check-details tabs are virtual editor tabs backed by fetched PR check-run metadata, not a file on disk. */
   checkRunDetails?: OpenCheckRunDetailsState
   /** Open issue-detail tab state (custom-modules/issues). */
-  issueDetails?: OpenIssueDetailsState
+  issueDetails?: OpenIssueDetailsState // custom-modules/issues
   // Only host-mirrored tabs may be culled on omission; locally opened tabs survive.
   mirroredFromRuntimeSession?: boolean
   // Read-only is orthogonal to mode: logs cannot edit/autosave/rename; persist only true.
@@ -101,7 +101,8 @@ export type OpenFile = {
     | 'markdown-preview'
     | 'check-details'
     | 'git-graph'
-    | 'issue-details'
+    | 'pull-request'
+    | 'issue-details' // custom-modules/issues
 }
 
 export type MarkdownViewMode = 'source' | 'rich' | 'preview'

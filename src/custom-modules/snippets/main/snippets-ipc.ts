@@ -1,7 +1,7 @@
 /**
  * Electron IPC handlers for GitLab Snippets.
  */
-import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from '../../../main/ipc/lazy-ipc-handle-group'
 import type { Store } from '../../../main/persistence/loading-store/store'
 import {
   listProjectSnippets,
@@ -18,14 +18,8 @@ import {
 } from '../../../main/ipc/source-control/gitlab-repo-access'
 import type { GitLabSnippetCreateInput, GitLabSnippetUpdateInput } from '../shared/types'
 
-export function registerGitLabSnippetHandlers(store: Store): void {
-  ipcMain.removeHandler('gl:listProjectSnippets')
-  ipcMain.removeHandler('gl:getProjectSnippet')
-  ipcMain.removeHandler('gl:createProjectSnippet')
-  ipcMain.removeHandler('gl:updateProjectSnippet')
-  ipcMain.removeHandler('gl:deleteProjectSnippet')
-
-  ipcMain.handle(
+export function registerGitLabSnippetHandlers(store: Store, ipc: IpcHandleRegistrar): void {
+  ipc.handle(
     'gl:listProjectSnippets',
     async (_event, args: GitLabRepoSelectorArgs & { limit?: number }) => {
       const repo = assertRegisteredRepo(args, store)
@@ -39,7 +33,7 @@ export function registerGitLabSnippetHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gl:getProjectSnippet',
     async (_event, args: GitLabRepoSelectorArgs & { snippetId: number }) => {
       const repo = assertRegisteredRepo(args, store)
@@ -53,7 +47,7 @@ export function registerGitLabSnippetHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gl:createProjectSnippet',
     async (_event, args: GitLabRepoSelectorArgs & GitLabSnippetCreateInput) => {
       const repo = assertRegisteredRepo(args, store)
@@ -67,7 +61,7 @@ export function registerGitLabSnippetHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gl:updateProjectSnippet',
     async (
       _event,
@@ -85,7 +79,7 @@ export function registerGitLabSnippetHandlers(store: Store): void {
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'gl:deleteProjectSnippet',
     async (_event, args: GitLabRepoSelectorArgs & { snippetId: number }) => {
       const repo = assertRegisteredRepo(args, store)

@@ -16,7 +16,7 @@ import {
   Search,
   SquareTerminal,
   Trash2,
-  Upload
+  Upload // custom-modules/snippets
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -26,6 +26,7 @@ import {
   ContextMenuShortcut
 } from '@/components/ui/context-menu'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
@@ -50,10 +51,11 @@ import {
 } from './file-explorer-row-action-visibility'
 import { copyFileToOsClipboard, downloadRemoteFile } from './file-explorer-row-file-transfer'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
-import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
-import { useRepoById } from '@/store/repos/use-repository-catalog'
-import { branchName } from '@/lib/source-control/branches/branch-name'
-import { openHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { appStoreActions } from '@/store/actions'
+import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree' // custom-modules/snippets
+import { useRepoById } from '@/store/repos/use-repository-catalog' // custom-modules/snippets
+import { branchName } from '@/lib/source-control/branches/branch-name' // custom-modules/snippets
+import { openHttpLink } from '@/lib/browser/navigation/http-link-routing' // custom-modules/snippets
 import {
   snippetTitle,
   encodeSnippetFileName
@@ -114,8 +116,8 @@ export function FileExplorerRowContextMenu({
   onFindInFolder
 }: FileExplorerRowContextMenuProps): React.JSX.Element {
   const t = useTranslate()
-  const openMarkdownPreview = useAppStore((s) => s.openMarkdownPreview)
-  const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
+  const openMarkdownPreview = appStoreActions.openMarkdownPreview
+  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const copyPathShortcutLabel = useShortcutLabel('fileExplorer.copyPath')
   const copyRelativePathShortcutLabel = useShortcutLabel('fileExplorer.copyRelativePath')
   const findInFolderShortcutLabel = useShortcutLabel('sidebar.search.toggle')
@@ -156,7 +158,7 @@ export function FileExplorerRowContextMenu({
     void copyFileToOsClipboard(node, connectionId)
   }, [connectionId, node])
 
-  const activeWorktree = useActiveWorktree()
+  const activeWorktree = useActiveWorktree() // custom-modules/snippets
   const activeRepo = useRepoById(activeWorktree?.repoId ?? null)
   const isGitLabRepo =
     activeRepo?.gitRemoteIdentity?.remoteUrl?.toLowerCase().includes('gitlab') ?? false
@@ -220,7 +222,7 @@ export function FileExplorerRowContextMenu({
     }
   }, [activeWorktree, activeRepo, node.path, node.relativePath, node.name, t])
 
-  const isTursoConfigured = useIsTursoConfigured()
+  const isTursoConfigured = useIsTursoConfigured() // custom-modules/snippets
 
   return (
     <ContextMenuContent
