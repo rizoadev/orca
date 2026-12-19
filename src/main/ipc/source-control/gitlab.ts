@@ -44,7 +44,7 @@ export function registerGitLabHandlers(store: Store, ipc: IpcHandleRegistrar): v
   registerGitLabMergeRequestMutationHandlers(store, ipc)
   registerGitLabCiJobHandlers(store, ipc)
   // Custom module: registers on ipcMain directly, so it takes no registrar.
-  registerGitLabSnippetHandlers(store)
+  registerGitLabSnippetHandlers(store, ipc)
 
   // Todos are user-scoped; repoPath is only the registration guard.
   ipc.handle('gitlab:todos', async (_event, args: GitLabRepoSelectorArgs) => {

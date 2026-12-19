@@ -346,7 +346,6 @@ export function MobilePane(): React.JSX.Element {
       <div data-settings-row="" className="py-4 empty:hidden">
         <MachineNameField id="mobile-machine-name" />
       </div>
-
       <div id={MOBILE_SETTING_ANCHORS.pairing} data-settings-row="" className="space-y-6 py-4">
         <MobilePairingSetupSection
           connectionMode={connectionMode}
@@ -415,7 +414,6 @@ export function MobilePane(): React.JSX.Element {
 
         <WslHostsSignedOutMobileNotice visible={signedIn && connectionMode === 'automatic'} />
       </div>
-
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">
         <MobilePairedDevicesSection
           devices={devices}
@@ -423,14 +421,12 @@ export function MobilePane(): React.JSX.Element {
           onRevokeDevice={(deviceId) => void revokeDevice(deviceId)}
         />
       </div>
-
       <div data-settings-row="" className="py-4">
         <MobileAutoRestoreFitSection
           autoRestoreFitMs={autoRestoreFitMs}
           onAutoRestoreFitChange={(ms) => void updateSettings({ mobileAutoRestoreFitMs: ms })}
         />
       </div>
-
       <CloudflareRelaySection /> {/* custom-modules/cloudflare */}
     </>
   )

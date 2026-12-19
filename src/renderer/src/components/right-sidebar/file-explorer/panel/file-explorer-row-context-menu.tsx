@@ -56,8 +56,14 @@ import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-wor
 import { useRepoById } from '@/store/repos/use-repository-catalog' // custom-modules/snippets
 import { branchName } from '@/lib/source-control/branches/branch-name' // custom-modules/snippets
 import { openHttpLink } from '@/lib/browser/navigation/http-link-routing' // custom-modules/snippets
-import { snippetTitle, encodeSnippetFileName } from '../../../../../../custom-modules/snippets/renderer/components/snippet-encoding'
-import { syncFileToTurso, useIsTursoConfigured } from '../../../../../../custom-modules/snippets/renderer/components/turso-sync'
+import {
+  snippetTitle,
+  encodeSnippetFileName
+} from '../../../../../../custom-modules/snippets/renderer/components/snippet-encoding'
+import {
+  syncFileToTurso,
+  useIsTursoConfigured
+} from '../../../../../../custom-modules/snippets/renderer/components/turso-sync'
 
 const isMac = navigator.userAgent.includes('Mac')
 

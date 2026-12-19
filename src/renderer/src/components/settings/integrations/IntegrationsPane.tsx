@@ -141,7 +141,9 @@ export function IntegrationsPane({
           <ProviderRow {...directory} id={INTEGRATION_SETTING_TARGET_IDS.jira}>
             <JiraIntegrationCard hostScope={hostScope} />
           </ProviderRow>
-          <ProviderRow {...directory} id="integrations-turso"> {/* custom-modules/snippets */}
+          <ProviderRow {...directory} id="integrations-turso">
+            {' '}
+            {/* custom-modules/snippets */}
             <TursoIntegrationCard />
           </ProviderRow>
         </SettingsGroup>

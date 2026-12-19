@@ -16793,7 +16793,6 @@
           "confirm": "Remove",
           "unknownHost": "Unknown host"
         },
-        "DeepSeekAccountsSection": {
         "CloudflareRelaySection": {
           "title": "Cloudflare Relay",
           "overview": "Self-hosted persistent tunnel: each machine gets its own wss://orca-<id>.<domain> endpoint, created and run by Orca itself. Replaces Orca Cloud relay.",
@@ -16807,6 +16806,7 @@
           "useHint": "Now open Pair a phone → This computer’s address and pick the tunnel endpoint, then scan the QR from Orca Mobile.",
           "note": "Needs the cloudflared binary installed (or ORCA_CLOUDFLARED_PATH set). The tunnel stays up while Orca is off, until you clear the token here."
         },
+        "DeepSeekAccountsSection": {
           "title": "DeepSeek API",
           "subtitle": "Track your DeepSeek API prepaid balance in the status bar and on mobile.",
           "consoleLink": "Get API key",

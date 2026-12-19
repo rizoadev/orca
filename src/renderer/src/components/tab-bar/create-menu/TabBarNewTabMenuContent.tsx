@@ -111,7 +111,7 @@ export function TabBarNewTabMenuContent({
         botGroup={botGroup}
       />
       {/* custom-modules/bots-floating: bot chats + group rooms in the "+" menu */}
-      {props.terminalOnly ?? false ? null : (
+      {(props.terminalOnly ?? false) ? null : (
         <BotMenu surface={floatingPanel ? 'floating-panel' : 'tab-bar'} />
       )}
     </NewTabMenuContent>
