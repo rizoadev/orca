@@ -36041,6 +36041,7 @@
     "noTursoSnippets": "No Turso snippets found for this branch",
     "tursoSnippetDiff": "Local (left) vs Turso Snippet (right)",
     "syncedToGitLabSnippet": "Synced to GitLab snippet",
+    "syncFromOrcaFileExplorer": "Sync from Orca File Explorer",
     "snippetSyncFailed": "Failed to sync snippet",
     "syncedToTursoSnippet": "Synced to Turso snippet",
     "syncingToGitLabSnippet": "Syncing to GitLab Snippet…",

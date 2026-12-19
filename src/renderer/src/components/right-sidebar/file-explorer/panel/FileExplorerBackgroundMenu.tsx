@@ -70,7 +70,7 @@ export function FileExplorerBackgroundMenu({
         fileName,
         content,
         visibility: 'private',
-        description: 'Sync from Orca File Explorer'
+        description: t('custom.syncFromOrcaFileExplorer', 'Sync from Orca File Explorer')
       }
       const snippetResult = await gitLabApiFor({
         repoPath: activeRepo.path,

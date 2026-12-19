@@ -468,5 +468,21 @@
     "dynamic": false,
     "count": 1,
     "reason": "Shape of a Telegram bot token, not prose."
+  },
+  {
+    "filePath": "src/renderer/src/components/integrations/turso-integration-card.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "libsql://your-db.turso.io",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Example libSQL connection URL, not prose."
+  },
+  {
+    "filePath": "src/renderer/src/components/integrations/turso-integration-card.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "eyJ…",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Shape of a JWT auth token, not prose."
   }
 ]
