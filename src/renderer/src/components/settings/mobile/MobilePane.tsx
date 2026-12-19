@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import {
   getPairedMobileDevicesSnapshot,
@@ -12,12 +13,12 @@ import type { PairingNetworkInterface } from '../../../../../shared/remote-runti
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
-import { MobileAutoRestoreFitRow } from './MobileAutoRestoreFitRow'
-import { CloudflareRelaySection } from '../../../../../custom-modules/cloudflare/CloudflareRelaySection'
+import { MobileAutoRestoreFitSection } from './MobileAutoRestoreFitSection'
 import { MobilePairingConnectionOptions } from '../../mobile/pairing/MobilePairingConnectionOptions'
 import { MobilePairingSetupSection } from './pairing/MobilePairingSetupSection'
 import { MobileRelayMintFailureNotice } from '../../mobile/mobile-relay-mint-failure-notice'
 import { WindowsFirewallNotice } from '../../mobile/WindowsFirewallNotice'
+import { WslHostsSignedOutMobileNotice } from '../../mobile/WslHostsSignedOutMobileNotice'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -29,12 +30,21 @@ import { useMobilePairingConnectionMode } from '../../mobile/use-mobile-pairing-
 import { useMobilePairingAddressPreference } from '../../mobile/use-mobile-pairing-address-preference'
 import { usePairingOfferExpiry } from '../../mobile/use-pairing-offer-expiry'
 import { useMobileRelayMintRecovery } from '../../mobile/use-mobile-relay-status'
+import { useMobilePairingRelayLocalPath } from '../../mobile/use-mobile-pairing-relay-local-path'
 import { MOBILE_SETTING_ANCHORS, shouldOpenMobilePairingAddress } from './mobile-pane-search'
 import { copyMobileRelayDiagnostics } from './mobile-relay-diagnostics'
+import { useAutoGenerateMobileQr } from './pairing/mobile-qr-auto-generate'
+import { appStoreActions } from '@/store/actions'
+import { useMobilePairingPolicySync } from './use-mobile-pairing-policy-sync'
+import { CloudflareRelaySection } from '../../../../../custom-modules/cloudflare/CloudflareRelaySection' // custom-modules/cloudflare
 
 export function MobilePane(): React.JSX.Element {
   const t = useTranslate()
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const autoRestoreFitMs = useAppStoreKey(
+    'settings',
+    (settings) => settings?.mobileAutoRestoreFitMs ?? null
+  )
+  const updateSettings = appStoreActions.updateSettings
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [qrSize, setQrSize] = useState<number | null>(null)
   const [pairingUrl, setPairingUrl] = useState<string | null>(null)
@@ -48,16 +58,17 @@ export function MobilePane(): React.JSX.Element {
   const [refreshingNetworkInterfaces, setRefreshingNetworkInterfaces] = useState(false)
   const [codeCopied, setCodeCopied] = useState(false)
   const [deviceCountAtQr, setDeviceCountAtQr] = useState<number | null>(null)
-  const signedIn = useAppStore((state) => state.orcaProfileAuthStatus?.state === 'connected')
-  const settingsSearchQuery = useAppStore((state) => state.settingsSearchQuery)
+  const signedIn = useAppStoreFields(
+    ['orcaProfileAuthStatus'],
+    (state) => state.orcaProfileAuthStatus?.state === 'connected'
+  )
+  const settingsSearchQuery = useAppStoreKey('settingsSearchQuery')
   const [connectionMode, setConnectionMode] = useMobilePairingConnectionMode()
+  const relayLocalPath = useMobilePairingRelayLocalPath()
   const [rotateNextQr, setRotateNextQr] = useState(false)
   const codeCopiedResetTimerRef = useRef<number | null>(null)
-  const wasSignedInRef = useRef(signedIn)
   // Invalidate late pairing responses after sign-out, mode or address changes.
   const pairingRequestIdRef = useRef(0)
-  // Distinguish cross-window mode sync from this window’s own changes.
-  const handledModeRef = useRef(connectionMode)
   // Keep invalidatePairing stable so QR/loading changes cannot refetch network interfaces.
   const qrDisplayedRef = useRef(false)
   const loadingRef = useRef(false)
@@ -113,19 +124,6 @@ export function MobilePane(): React.JSX.Element {
     networkInterfaces,
     onSelectionInvalidated: invalidatePairingAddress
   })
-
-  useEffect(() => {
-    const wasSignedIn = wasSignedInRef.current
-    wasSignedInRef.current = signedIn
-    if (connectionMode !== 'automatic' || wasSignedIn === signedIn) {
-      return
-    }
-    if (!signedIn) {
-      invalidatePairing()
-    } else {
-      setRelayMintFailure(null)
-    }
-  }, [signedIn, connectionMode, invalidatePairing])
 
   const clearCodeCopiedResetTimer = useCallback((): void => {
     if (codeCopiedResetTimerRef.current !== null) {
@@ -189,6 +187,7 @@ export function MobilePane(): React.JSX.Element {
         const result = await window.api.mobile.getPairingQR({
           ...(selectedAddress ? { address: selectedAddress } : {}),
           connectionMode: preferredMode,
+          ...(relayLocalPath ? {} : { localPath: false }),
           ...(opts.rotate || rotateNextQr ? { rotate: true } : {})
         })
         // Ignore superseded responses whose policy/address selection is no longer current.
@@ -219,12 +218,11 @@ export function MobilePane(): React.JSX.Element {
             void useAppStore.getState().fetchOrcaProfileAuthStatus()
           } else {
             setRelayMintFailure(null)
-            // Prefer host-provided guidance across all unavailable paths.
             toast.error(
               result.guidance ??
                 translate(
-                  'auto.components.settings.MobilePane.cb9067c1c1',
-                  'WebSocket transport is not running'
+                  'auto.components.settings.MobilePane.e3c427e020',
+                  'Failed to generate QR code'
                 )
             )
           }
@@ -253,10 +251,22 @@ export function MobilePane(): React.JSX.Element {
       connectionMode,
       loadDevices,
       mountedRef,
+      relayLocalPath,
       rotateNextQr,
       selectedAddress
     ]
   )
+
+  const handledModeRef = useMobilePairingPolicySync({
+    connectionMode,
+    relayLocalPath,
+    signedIn,
+    setRelayMintFailure,
+    qrDisplayedRef,
+    loadingRef,
+    invalidatePairing,
+    generateQR
+  })
 
   const changeConnectionMode = useCallback(
     (nextMode: MobilePairingConnectionMode) => {
@@ -280,6 +290,7 @@ export function MobilePane(): React.JSX.Element {
     [
       connectionMode,
       generateQR,
+      handledModeRef,
       invalidatePairing,
       relayMintFailure,
       signedIn,
@@ -299,15 +310,6 @@ export function MobilePane(): React.JSX.Element {
       isMounted: () => mountedRef.current
     })
   }, [connectionMode, mountedRef, relayMintFailure, selectedAddress])
-
-  // Invalidate cross-window mode changes without writing settings back and creating a sync loop.
-  useEffect(() => {
-    if (connectionMode === handledModeRef.current) {
-      return
-    }
-    handledModeRef.current = connectionMode
-    invalidatePairing({ armRotate: false })
-  }, [connectionMode, invalidatePairing])
 
   useEffect(() => {
     void loadNetworkInterfaces()
@@ -334,6 +336,9 @@ export function MobilePane(): React.JSX.Element {
   })
 
   const canGenerate = canMintMobilePairingOffer({ connectionMode, signedIn })
+  useAutoGenerateMobileQr('local', canGenerate, () => {
+    void generateQR()
+  })
 
   return (
     <>
@@ -403,10 +408,12 @@ export function MobilePane(): React.JSX.Element {
         />
 
         <WindowsFirewallNotice
-          pairingReady={pairingUrl != null}
+          pairingReady={pairingUrl != null && endpoint != null}
           address={selectedAddress}
           usingRelay={connectionMode === 'automatic'}
         />
+
+        <WslHostsSignedOutMobileNotice visible={signedIn && connectionMode === 'automatic'} />
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">
@@ -417,9 +424,14 @@ export function MobilePane(): React.JSX.Element {
         />
       </div>
 
-      <CloudflareRelaySection />
+      <div data-settings-row="" className="py-4">
+        <MobileAutoRestoreFitSection
+          autoRestoreFitMs={autoRestoreFitMs}
+          onAutoRestoreFitChange={(ms) => void updateSettings({ mobileAutoRestoreFitMs: ms })}
+        />
+      </div>
 
-      <MobileAutoRestoreFitRow />
+      <CloudflareRelaySection /> {/* custom-modules/cloudflare */}
     </>
   )
 }

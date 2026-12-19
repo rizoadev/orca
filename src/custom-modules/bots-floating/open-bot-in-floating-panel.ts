@@ -12,7 +12,6 @@ import { openBotChat } from '@/lib/bot-home-open'
 import { useAppStore } from '@/store'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../shared/workspace/identity/floating-workspace-id'
 import { structuredAgentSessionTabId } from '../../shared/agent-session/view/structured-agent-session-projection'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import { openContentTabThroughLayoutOwner } from '@/runtime/workspace-layout/intents/layout-owner-content-tab-open'
 import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-context-uuid'
 
@@ -69,7 +68,8 @@ export function openBotGroupRoomInFloatingPanel(
       executionHostId: group.hostId,
       label: title
     }).id
-  const groupId = ORCA_LAYOUT_OWNER_IS_MAIN ? state.activeGroupIdByWorktree[FLOATING] : undefined
+  // Upstream deleted the layout-owner switch; main is the only owner now.
+  const groupId = state.activeGroupIdByWorktree[FLOATING]
   if (groupId) {
     const tabId = createNonSecureContextUuid()
     const sent = openContentTabThroughLayoutOwner(state, {

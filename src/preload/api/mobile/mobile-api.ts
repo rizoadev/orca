@@ -8,11 +8,19 @@ import type { CloudflareRelayStatusPayload } from '../../../shared/cloudflare-re
 
 export type MobileApi = {
   listNetworkInterfaces: () => Promise<{
-    interfaces: { name: string; address: string; hasDefaultRoute?: boolean }[]
+    interfaces: {
+      name: string
+      address: string
+      hasDefaultRoute?: boolean
+      tunnel?: boolean
+      tailscale?: boolean
+    }[]
   }>
   getPairingQR: (args?: {
     address?: string
     connectionMode?: MobilePairingConnectionMode
+    /** Relay only: false mints a code without a direct address; the listener stays on loopback. */
+    localPath?: boolean
     rotate?: boolean
   }) => Promise<
     | {
@@ -79,6 +87,7 @@ export type MobileApi = {
       lastSeenAt: number
       usesLegacyEncryption?: boolean
       olderPairingMethod?: true
+      keyFingerprint?: string
     }[]
   }>
   revokeDevice: (args: {

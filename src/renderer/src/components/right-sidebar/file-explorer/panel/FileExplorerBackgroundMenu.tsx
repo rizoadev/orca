@@ -4,7 +4,7 @@ import { FilePlus, FolderPlus, Code2, Database } from 'lucide-react'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys' // custom-modules/snippets
 import { branchName } from '@/lib/source-control/branches/branch-name'
 import { toast } from 'sonner'
 import type { GitLabSnippetCreateInput } from '../../../../../../custom-modules/snippets/shared/types'
@@ -36,16 +36,19 @@ export function FileExplorerBackgroundMenu({
 }): React.JSX.Element {
   const t = useTranslate()
   useEffect(() => {
+    if (!open) {
+      return
+    }
     const close = (): void => onOpenChange(false)
     window.addEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, close)
     return () => window.removeEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, close)
-  }, [onOpenChange])
+  }, [onOpenChange, open])
 
   const activeWorktree = useActiveWorktree()
   const activeRepo = useRepoById(activeWorktree?.repoId ?? null)
   const isGitLab = activeRepo?.gitRemoteIdentity?.remoteUrl?.toLowerCase().includes('gitlab')
-  const tursoUrl = useAppStore((s) => s.settings?.tursoDatabaseUrl?.trim() ?? '')
-  const tursoToken = useAppStore((s) => s.settings?.tursoAuthToken?.trim() ?? '')
+  const tursoUrl = useAppStoreKey('settings', (s) => s?.tursoDatabaseUrl?.trim() ?? '') // custom-modules/snippets
+  const tursoToken = useAppStoreKey('settings', (s) => s?.tursoAuthToken?.trim() ?? '')
   const isTursoConfigured = tursoUrl !== '' && tursoToken !== ''
 
   const handleSnippetSync = async (): Promise<void> => {
