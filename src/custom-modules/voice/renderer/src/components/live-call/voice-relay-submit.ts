@@ -11,6 +11,8 @@ export async function submitVoiceRelay(d: {
   relay: VoiceChatRelay | null
   t: Translate
   text: string
+  /** Distill context: the agent's newest spoken reply (falls back to the relay's last assistant text). */
+  agentReply?: string | null
   onArmed: (armed: boolean) => void
   onNoTarget: () => void
 }): Promise<{ outcome: 'sent' | 'skipped'; submitted?: string }> {
@@ -27,7 +29,10 @@ export async function submitVoiceRelay(d: {
   if (distill) {
     let result
     try {
-      result = await distill({ userUtterance: text, agentReply: d.relay.lastAssistantText ?? '' })
+      result = await distill({
+        userUtterance: text,
+        agentReply: d.agentReply ?? d.relay.lastAssistantText ?? ''
+      })
     } catch {
       d.onArmed(false)
       toast.error(

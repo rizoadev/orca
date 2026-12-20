@@ -102,6 +102,17 @@ inline (lazy).
 `VoiceChatRelay` memungkinkan panel itu mengirim prompt yang diucapkan langsung ke sesi chat yang
 meng-host-nya (`transport.send`) — kalau tak ada relay, fallback ke terminal Pi CLI (pty).
 
+Forwarding ini diimplementasikan di `useLiveCall` (event `userUtteranceFinal` dari stream live):
+
+- **Jalur chat**: bila `useVoiceChatRelay()` tak null (panel di-render di dalam sesi native chat, mis.
+  composer atau bot comment box), setiap ucapan final diteruskan via `submitVoiceRelay` — bridge
+  distill (`voiceCall:distillVoiceRelay`) memilih instruksi yang actionable (small talk
+  tidak diteruskan), dengan konteks balikan terakhir agent live sebagai `agentReply`.
+- **Jalur terminal (fallback)**: bila tak ada relay, instruksi hasil distill dituliskan ke
+  pty Pi CLI tab aktif lewat `useLiveTerminalDispatch` (`pty.writeAccepted(ptyId, text + '\r', 'driving')`).
+- Dedup ucapan identik dalam 5 dtk; toast sekali per panggilan bila tak ada target; entri
+  transkrip penanda: `sentToPty` (→ Pi CLI) / `relay.submit` (→ chat).
+
 ### Workflow
 
 ```
@@ -111,21 +122,25 @@ meng-host-nya (`transport.send`) — kalau tak ada relay, fallback ke terminal P
 [VoiceCallPanel — Gemini Live via registerVoiceCallHandlers() di lazy-speech-handlers.ts;
  API key dari Settings → Accounts → Gemini]
        │
-       ├─ user bicara → transkrip → relay.submitPrompt(text) → sesi host (chat/bot)
-       └─ Gemini audio → playback; Pi terminal watcher → ringkasan suara (optional)
+       ├─ user bicara → transkrip → (relay? distill → sesi host : distill → pty Pi CLI)
+       └─ Gemini audio → playback; barge-in tetap berlaku
+```
+
 ```
 
 ### File yang pindah ke modul (dulu di core)
 
 ```
+
 src/custom-modules/voice/renderer/src/components/
 ├── live-call/
-│   ├── live-call-composer-controls.tsx   ← dari native-chat/composer/controls/NativeChatComposerLiveCall.tsx
-│   ├── voice-chat-relay-context.ts       ← dari native-chat/voice/voice-chat-relay-context.ts
-│   └── use-voice-chat-relay.ts           ← dari native-chat/voice/use-voice-chat-relay.ts
+│ ├── live-call-composer-controls.tsx ← dari native-chat/composer/controls/NativeChatComposerLiveCall.tsx
+│ ├── voice-chat-relay-context.ts ← dari native-chat/voice/voice-chat-relay-context.ts
+│ └── use-voice-chat-relay.ts ← dari native-chat/voice/use-voice-chat-relay.ts
 └── settings/
-    └── gemini-api-key-row.tsx            ← dari inline GeminiApiKeyRow di accounts-pane-gemini-section.tsx
-```
+└── gemini-api-key-row.tsx ← dari inline GeminiApiKeyRow di accounts-pane-gemini-section.tsx
+
+````
 
 ### Touch points core (section 16–23 `inject-custom-modules.sh`)
 
@@ -146,11 +161,12 @@ src/custom-modules/voice/renderer/src/components/
 2. Pada Right Sidebar, klik icon **Mic** (Voice Call / Pi CLI).
 3. Jika belum memasukkan Google Gemini API Key:
    - Klik icon Kunci di header panel, masukkan API key Gemini Anda, klik **Simpan**.
-4. Pastikan opsi **"Auto-send ke Pi CLI di Main Window"** tercentang (default ON).
-5. Buka tab terminal di main window tempat Anda menjalankan sesi `pi`.
-6. Klik tombol **"Mulai Standby Voice"**.
-7. Bicaralah seperti biasa (misal: _"tolong jelaskan arsitektur project ini"_).
-8. Gemini mentranskrip ucapan Anda dan langsung mengetikkannya ke terminal aktif dengan tombol Enter (`\r`). Sesi Pi CLI Anda langsung memproses instruksi tersebut!
+4. (Opsional, untuk fallback terminal) Buka tab terminal di main window tempat Anda menjalankan sesi `pi`.
+5. Klik tombol **"Mulai Live Call"** (tombol phone di composer native chat, kotak komentar bot, atau panel Right Sidebar).
+6. Bicaralah seperti biasa (misal: _"tolong jelaskan arsitektur project ini"_).
+7. Gemini Live membalas dengan audio real-time (bisa barge-in). Setiap instruksi yang Anda ucapkan:
+   - di-forward ke **sesi chat host** bila panel dibuka di dalam native chat/bot box (via `VoiceChatRelay`),
+   - jika tidak, di-inject ke **terminal Pi CLI aktif** (`pty.writeAccepted` + Enter). Small talk yang tak actionable ditapis oleh bridge distill dan tidak diteruskan.
 
 ---
 
@@ -164,7 +180,7 @@ Override tanpa ubah kode:
 GEMINI_LIVE_MODEL=gemini-3.8-live              # voice agent: balas audio + system instruction
 GEMINI_LIVE_MODEL=gemini-3.8-live-extended-thinking
 GEMINI_LIVE_MODEL=gemini-3.5-transcribe-live   # khusus transkripsi, tanpa balasan audio
-```
+````
 
 Model Live lain: `ai.google.dev/gemini-api/docs/models`. `gemini-live-client.ts` memilih bentuk `setup` otomatis berdasarkan nama model (transcribe vs conversational), jadi perbedaan `responseModalities`, `speechConfig`, dan `outputAudioTranscription` sudah ditangani.
 

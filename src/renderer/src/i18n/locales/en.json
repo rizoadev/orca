@@ -36139,6 +36139,8 @@
       "processedSent": "Instruksi dikirim ke chat",
       "queued": "Instruksi diantrikan ke chat.",
       "noTarget": "Ada instruksi, tapi tidak ada chat aktif untuk meneruskannya.",
+      "liveNoTarget": "Ada instruksi, tapi tidak ada terminal Pi aktif untuk meneruskannya.",
+      "liveTerminalSent": "Instruksi dikirim ke terminal Pi CLI.",
       "settings": {
         "agent": "Voice agent",
         "custom": "Custom",

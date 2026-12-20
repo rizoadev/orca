@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLiveCall } from '../../hooks/use-live-call'
+import { useLiveTerminalDispatch } from '../../hooks/use-live-terminal-dispatch'
+import { useVoiceChatRelay } from '../live-call/voice-chat-relay-context'
 import { useGeminiKeySetup } from '../../hooks/use-gemini-key-setup'
 import { useLiveModelPrefs } from '../../hooks/use-live-model-prefs'
 import type { LiveModelPersistPayload } from '../../hooks/use-live-model-prefs'
@@ -26,6 +28,11 @@ export function VoiceCallPanel(): React.JSX.Element {
   const keySetup = useGeminiKeySetup()
   const t = useTranslate()
 
+  // Forwarding targets: the host chat relay when this panel sits inside a native chat
+  // session (null outside one), else the active Pi CLI terminal as fallback.
+  const relay = useVoiceChatRelay()
+  const dispatchToTerminal = useLiveTerminalDispatch()
+
   const persistPrefs = (prefs: VoicePrefs): void => {
     if (prefsLoadedRef.current) {
       void window.api?.voiceCall?.saveVoicePrefs?.(prefs)
@@ -50,7 +57,10 @@ export function VoiceCallPanel(): React.JSX.Element {
     setErrorMessage,
     setTranscript,
     resolveModel: modelPrefs.resolveLiveModel,
-    resolveThinkingLevel: () => modelPrefs.thinkingLevel
+    resolveThinkingLevel: () => modelPrefs.thinkingLevel,
+    relay,
+    dispatchToTerminal,
+    t
   })
 
   const handleAgentChange = (nextAgentId: string): void => {

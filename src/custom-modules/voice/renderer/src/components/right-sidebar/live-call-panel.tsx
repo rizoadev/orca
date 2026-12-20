@@ -200,8 +200,8 @@ export function LiveCallPanel({
             <Mic className="size-8 stroke-[1.5] mb-2 opacity-50" />
             <p className="font-medium text-foreground mb-1">Live Call Gemini</p>
             <p className="text-[11px] leading-relaxed max-w-[220px]">
-              Bicara dua arah real-time dengan Gemini. Suara dibalas dengan audio, Anda bisa
-              memotong kapan pun (barge-in). Tidak ada injeksi ke terminal.
+              Bicara dua arah real-time dengan Gemini. Instruksi yang Anda ucapkan diteruskan ke
+              chat host, atau ke terminal Pi CLI bila tak ada chat aktif.
             </p>
           </div>
         ) : (
@@ -210,6 +210,16 @@ export function LiveCallPanel({
               <p key={item.id} className="text-[11px] leading-snug text-muted-foreground">
                 <span className="mr-1.5 opacity-70">Anda</span>
                 {item.text}
+                {item.sentToPty ? (
+                  <span className="ml-1.5 text-emerald-500" title="Diteruskan ke terminal Pi CLI">
+                    → Pi CLI
+                  </span>
+                ) : null}
+                {!item.sentToPty && item.relay?.submit ? (
+                  <span className="ml-1.5 text-emerald-500" title="Diteruskan ke chat host">
+                    → chat
+                  </span>
+                ) : null}
               </p>
             ) : (
               <p
