@@ -97,7 +97,7 @@ describe('issues-panel-rows', () => {
         url: 'https://linear.app/issue/ENG-3',
         workspaceId: 'w1'
       }
-    ] as LinearIssue[]
+    ] as unknown as LinearIssue[]
 
     const rows = toLinearIssueRows(items)
     expect(rows).toHaveLength(1)

@@ -27,6 +27,44 @@ export type IssueStrandsChatPanelProps = {
   className?: string
 }
 
+/**
+ * `window.api.piIssueChat` is a fork preload bridge that may be absent in a
+ * given build, so the panel degrades to a read-only state when missing.
+ * The structural accessor keeps call sites type-checked without widening the
+ * upstream PreloadApi contract.
+ */
+type PiIssueChatApi = {
+  start: (args: {
+    sessionId: string
+    cwd: string
+    issueContext: string
+    modelRef?: string
+  }) => Promise<PiIssueChatSessionSnapshot>
+  newSession: (args: {
+    sessionId: string
+    cwd: string
+    issueContext: string
+  }) => Promise<PiIssueChatSessionSnapshot>
+  switchSession: (args: {
+    sessionId: string
+    cwd: string
+    issueContext: string
+    sessionPath: string
+  }) => Promise<PiIssueChatSessionSnapshot>
+  deleteSession: (args: { sessionId: string; sessionPath: string }) => Promise<void>
+  detach: (sessionId: string) => Promise<void>
+  send: (args: { sessionId: string; text: string }) => Promise<void>
+  stop: (sessionId: string) => Promise<void>
+  setModel: (args: { sessionId: string; modelRef: string }) => Promise<string>
+  listSessions: (args: { sessionId: string; cwd: string }) => Promise<PiSessionInfo[]>
+  listModels: () => Promise<PiModelOption[]>
+  onEvent: (listener: (event: PiIssueChatEvent) => void) => () => void
+}
+
+function getPiIssueChatApi(): PiIssueChatApi | undefined {
+  return (window.api as { piIssueChat?: PiIssueChatApi }).piIssueChat
+}
+
 export function IssueStrandsChatPanel({
   sessionId,
   cwd,
@@ -61,7 +99,7 @@ export function IssueStrandsChatPanel({
   }, [])
 
   const refreshSessions = useCallback(async () => {
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -73,7 +111,7 @@ export function IssueStrandsChatPanel({
   }, [sessionId, cwd])
 
   useEffect(() => {
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -112,7 +150,7 @@ export function IssueStrandsChatPanel({
   // Start session
   useEffect(() => {
     let cancelled = false
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       setStarting(false)
       setStatus('error')
@@ -199,7 +237,7 @@ export function IssueStrandsChatPanel({
 
   const handleModelSelect = async (ref: string): Promise<void> => {
     setPickerOpen(false)
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -215,7 +253,7 @@ export function IssueStrandsChatPanel({
 
   const handleNewSession = async (): Promise<void> => {
     setHistoryOpen(false)
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -238,7 +276,7 @@ export function IssueStrandsChatPanel({
 
   const handleSwitchSession = async (path: string): Promise<void> => {
     setHistoryOpen(false)
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -261,7 +299,7 @@ export function IssueStrandsChatPanel({
 
   const handleDeleteSession = async (e: React.MouseEvent, path: string): Promise<void> => {
     e.stopPropagation()
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -293,7 +331,7 @@ export function IssueStrandsChatPanel({
     sendInFlight.current = true
     setDraft('')
     try {
-      const piApi = window.api.piIssueChat
+      const piApi = getPiIssueChatApi()
       if (!piApi) {
         throw new Error('Pi chat unavailable.')
       }
@@ -310,7 +348,7 @@ export function IssueStrandsChatPanel({
   // Why: force-stop aborts the in-flight turn but keeps the session warm, so
   // the user can immediately continue. Mirrors the composer's send guard.
   const handleStop = (): void => {
-    const piApi = window.api.piIssueChat
+    const piApi = getPiIssueChatApi()
     if (!piApi) {
       return
     }
@@ -353,7 +391,7 @@ export function IssueStrandsChatPanel({
         renderItems={renderItems}
         status={status}
         starting={starting}
-        lastReasoningId={lastReasoningId}
+        lastReasoningId={lastReasoningId ?? null}
         listRef={listRef}
       />
 

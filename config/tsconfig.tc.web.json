@@ -4,12 +4,16 @@
     "../src/shared/**/*.test.ts",
     "../src/shared/**/*.test.tsx",
     "../src/shared/**/*.spec.ts",
-    "../src/shared/**/*.spec.tsx"
+    "../src/shared/**/*.spec.tsx",
+    "../src/custom-modules/*/main/**",
+    "../src/custom-modules/*/index.ts",
+    "../src/custom-modules/docs/**"
   ],
   "include": [
     "../src/renderer/src/env.d.ts",
     "../src/renderer/src/**/*",
     "../src/renderer/src/**/*.tsx",
+    "../src/custom-modules/**/*",
     "../src/preload/api-types.ts",
     "../src/preload/api/**/*",
     "../src/preload/index.ts",

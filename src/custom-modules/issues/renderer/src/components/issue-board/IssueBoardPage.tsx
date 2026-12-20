@@ -30,7 +30,13 @@ import { IssueBoardColumn, type IssueBoardColumnId } from './IssueBoardColumn'
 import { useIssueBoardData } from './use-issue-board-data'
 
 export default function IssueBoardPage(): React.JSX.Element {
-  const closeIssuesBoardPage = useAppStore((s) => s.closeIssuesBoardPage)
+  // The board renders as a right-sidebar tab; closing it switches back to the
+  // default explorer tab (store has no dedicated close action for it).
+  const setRightSidebarTab = useAppStore((s) => s.setRightSidebarTab)
+  const closeIssuesBoardPage = useCallback(
+    () => setRightSidebarTab('explorer'),
+    [setRightSidebarTab]
+  )
   const activeRepo = useActiveRepo()
   const provider = useMemo(() => detectRepoIssueProvider(activeRepo), [activeRepo])
 
@@ -262,6 +268,7 @@ export default function IssueBoardPage(): React.JSX.Element {
           <IssuesPanelCreateDialog
             open={createOpen}
             provider="gitlab"
+            jiraBinding={null}
             repoLabel={activeRepo.displayName || activeRepo.path}
             repoPath={activeRepo.path}
             submitting={createSubmitting}

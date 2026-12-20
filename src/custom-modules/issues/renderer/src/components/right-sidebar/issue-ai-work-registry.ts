@@ -14,6 +14,7 @@ import {
   classifyDirectHuman,
   type AgentRunAttribution
 } from '../../../../../../shared/agent-run-attribution'
+import type { IssueAiWorkMode } from './issues-panel-ai-work'
 
 export type IssueAiWorkEntry = {
   worktreeId: string
@@ -23,8 +24,9 @@ export type IssueAiWorkEntry = {
   paneKey?: string
   agentLabel?: string
   startedAt: number
-  /** 'watch' means the tab was auto-activated; 'background' stays hidden. */
-  mode: 'background' | 'watch'
+  /** 'watch' means the tab was auto-activated; 'background' stays hidden;
+   *  'discuss' keeps the strands chat panel open. */
+  mode: IssueAiWorkMode
   /** Latest terminal completion outcome once the run has ended, if known. */
   outcome?: 'succeeded' | 'failed'
   /** Branch created for this AI run, so post-completion actions know what to

@@ -11,7 +11,7 @@ export type SnippetContextMenuItem = {
 }
 
 export function createSnippetContextMenuItem(
-  filePath: string,
+  _filePath: string,
   relativePath: string,
   onSync: (relativePath: string) => void
 ): SnippetContextMenuItem | null {
