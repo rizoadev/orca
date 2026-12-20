@@ -255,7 +255,11 @@ export type EditorFilesSlice = {
     check: OpenCheckRunDetailsState['check'],
     state: CheckRunDetailsTabPatch
   ) => void
-  reloadOpenCheckRunDetailsTab: (fileId: string) => Promise<void>
+  /** `wakeWslDistro`: the tab's Refresh, a user act that may start a stopped WSL distro. */
+  reloadOpenCheckRunDetailsTab: (
+    fileId: string,
+    options?: { wakeWslDistro?: boolean }
+  ) => Promise<void>
   /** Open a virtual issue-detail tab in the main view for the worktree. */
   openIssueDetails: (worktreeId: string, state: OpenIssueDetailsState) => void
   openBranchAllDiffs: (
