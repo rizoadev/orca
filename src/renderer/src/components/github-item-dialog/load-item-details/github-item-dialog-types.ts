@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { GitHubItemOpenAct } from '@/lib/work-items/github/github-item-open-act'
 import type { GitHubAssignableUser } from '../../../../../shared/github/pull-requests/pull-request-types'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
@@ -21,6 +22,10 @@ export type GitHubWorkItemDetailsArgs = {
     itemKey: { id: string; repoId: string },
     reviewRequests: GitHubAssignableUser[]
   ) => void
+  /** A dialog (not the PR page): its user's open act may start a stopped WSL distro (E9). */
+  wakeOnOpen?: boolean
+  /** The user's open act that showed this item; each new act wakes once. */
+  openAct?: GitHubItemOpenAct
 }
 
 export type GitHubItemDialogProps = {
@@ -44,6 +49,8 @@ export type GitHubItemDialogProps = {
   tabBarTrailingSlot?: ReactNode
   /** Opens the work item in the main editor view instead of the composer (custom-modules). */
   onOpenInMainView?: (item: GitHubWorkItem) => void
+  /** The user's open act that showed this item (E9). */
+  openAct?: GitHubItemOpenAct
 }
 
 export type GitHubItemDialogEditSectionProps = {

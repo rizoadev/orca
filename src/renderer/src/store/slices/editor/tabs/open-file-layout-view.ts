@@ -61,7 +61,12 @@ export function layoutEditorViewOfOpenFile(
       filePath: file.filePath,
       relativePath: file.relativePath,
       language: file.language,
-      ...pickStoredFields(file, ['runtimeEnvironmentId', 'externalSshTargetId', 'readOnly'])
+      ...pickStoredFields(file, [
+        'runtimeEnvironmentId',
+        'externalSshTargetId',
+        'readOnly',
+        'sourceControlOwnerHostId'
+      ])
     }
   }
 }

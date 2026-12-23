@@ -11,9 +11,9 @@ import {
   getExplorerDisplayRootOptions,
   resolveExplorerDisplayRootChoice,
   getExplorerDisplayRootPath,
-  getExplorerDisplayDepth,
-  getExplorerEffectiveExpanded
+  getExplorerDisplayDepth
 } from '../navigation/file-explorer-display-root'
+import { useExpandedDirectories } from '../navigation/use-expanded-directories'
 import { FileExplorerScopeNotice } from './FileExplorerScopeNotice'
 import { useFileExplorerRootNavigation } from '../navigation/use-file-explorer-root-navigation'
 import { useFileExplorerScopeTransition } from '../navigation/use-file-explorer-scope-transition'
@@ -25,7 +25,6 @@ import {
 } from '../navigation/file-explorer-reset'
 import { FileExplorerBackgroundMenu } from './FileExplorerBackgroundMenu'
 import { SnippetsBlocks } from '../../../../../../custom-modules/snippets/renderer/components/SnippetsBlocks' // custom-modules/snippets
-import { branchName } from '@/lib/source-control/branches/branch-name' // custom-modules/snippets
 import { FileExplorerFilesTreePane } from '../tree/FileExplorerFilesTreePane'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
 import { folderRelativePathToIncludeGlob } from '../content-search/file-search-include-pattern'
@@ -51,11 +50,6 @@ import { EmptyFileExplorer } from './EmptyFileExplorer'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { appStoreActions } from '@/store/actions'
 
-/** Coordinates scoped navigation while retaining the actual worktree root for file operations and runtime routing. */
-function useExpandedDirectories(expanded: Set<string>, root: string | null): Set<string> {
-  return useMemo(() => getExplorerEffectiveExpanded(expanded, root), [expanded, root])
-}
-
 function FileExplorerFiles(): React.JSX.Element {
   useUiLanguageRevision()
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
@@ -70,8 +64,6 @@ function FileExplorerFiles(): React.JSX.Element {
   const stoppedWslHost = useWslHostReadOutage(activeWorktreeId)
   const activeWorktree = useActiveWorktree()
   const activeRepo = useRepoById(activeWorktree?.repoId ?? null)
-  const isGitLabRepo =
-    activeRepo?.gitRemoteIdentity?.remoteUrl?.toLowerCase().includes('gitlab') ?? false // custom-modules/snippets
   // Why: a folder workspace has no repo row, so only the catalog owner names its SSH host.
   const openInOwner = useAppStore((s) =>
     getWorkspaceFileRevealOwner(s, activeWorktreeId, {
@@ -163,6 +155,7 @@ function FileExplorerFiles(): React.JSX.Element {
   const tree = useFileExplorerTree(worktreePath, effectiveExpanded, activeWorktreeId)
   const searchControlRef = useRef<FileExplorerSearchControl>(null)
   const clearSearch = useCallback(() => searchControlRef.current?.clear(), [])
+  const refreshSearch = useCallback(() => searchControlRef.current?.refresh(), [])
   const openSearch = useCallback(
     (options?: OpenExplorerSearchOptions) => {
       setSearchOpenState({ worktreeId: activeWorktreeId, open: true })
@@ -211,7 +204,7 @@ function FileExplorerFiles(): React.JSX.Element {
       inlineInputState.inlineInput?.existingPath ?? inlineInputState.inlineInput?.parentPath
     )
   const visibleRowCount = rowProjection.getVisibleCount()
-  const manualRefresh = useFileExplorerManualRefresh(tree.refreshTree)
+  const manualRefresh = useFileExplorerManualRefresh(tree.refreshTree, refreshSearch)
   const canCollapseAll = !searchActive && expanded.size > 0
   const handleCollapseAll = useCallback(() => {
     if (!activeWorktreeId || searchActive) {
@@ -318,7 +311,6 @@ function FileExplorerFiles(): React.JSX.Element {
           workspaceId={activeWorktreeId}
           hostOnly={readOnly}
           refresh={manualRefresh}
-          canRefresh={!searchActive}
           canCollapseAll={canCollapseAll}
           onCollapseAll={handleCollapseAll}
           showGitIgnoredFilesToggle={activeRepoSupportsGit}
@@ -407,16 +399,7 @@ function FileExplorerFiles(): React.JSX.Element {
           onStartNew={inlineInputState.startNew}
         />
       )}
-      {/* Custom snippet blocks (GitLab + Turso) - files view only */}
-      {activeRepo && treeView === 'files' && (
-        <SnippetsBlocks
-          repoId={activeRepo.id}
-          connectionId={activeRepo.connectionId}
-          isGitLabRepo={isGitLabRepo}
-          worktreePath={worktreePath}
-          branch={branchName(activeWorktree?.branch ?? '')}
-        />
-      )}
+      <SnippetsBlocks treeView={treeView} worktreePath={worktreePath} />
     </>
   )
 }
