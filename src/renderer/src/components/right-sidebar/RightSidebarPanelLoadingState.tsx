@@ -32,6 +32,14 @@ export function getRightSidebarTabLabel(
       return t('bots.people.title', 'People')
     case 'bot-automations':
       return t('bots.automations.title', 'Automations')
+    case 'issues':
+      return t('custom.issues', 'Issues')
+    case 'orchestration':
+      return t('custom.orchestration', 'Orchestration')
+    case 'bots':
+      return t('custom.bots', 'Bots')
+    case 'voice':
+      return t('custom.voice', 'Voice')
     default:
       return ''
   }

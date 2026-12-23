@@ -200,6 +200,15 @@ export function useLiveCall({
           break
         }
 
+        case 'audioChunk':
+          // Agent audio playback is owned by the live call panel (useAudioPlayback);
+          // this hook only forwards finalized user utterances, so chunks pass through.
+          break
+
+        case 'bargeIn':
+          // Barge-in ducking is handled by the panel's mic gate; nothing to forward.
+          break
+
         case 'agentTranscript': {
           if (event.text) {
             agentUtteranceRef.current = joinTranscript(agentUtteranceRef.current, event.text)
@@ -230,9 +239,6 @@ export function useLiveCall({
           })
           break
         }
-
-        default:
-          break
       }
     })
     return off

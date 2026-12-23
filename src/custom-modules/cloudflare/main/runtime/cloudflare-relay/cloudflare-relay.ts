@@ -172,7 +172,7 @@ export class CloudflareRelayService {
     const token = settings.cloudflareRelayToken?.trim()
     this.stop()
     try {
-      await this.teardownSystemdService()
+      this.teardownSystemdService()
       if (state.tunnelId && token) {
         await new CloudflareRelayProvisioner({
           token,

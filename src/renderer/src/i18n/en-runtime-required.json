@@ -3338,6 +3338,11 @@
       }
     }
   },
+  "custom": {
+    "voiceAgent": {
+      "liveTerminalSent": "Instruksi dikirim ke terminal Pi CLI."
+    }
+  },
   "dashboard": {
     "sidebar": {
       "closeActivity": "Turn off activity view",

@@ -36100,6 +36100,7 @@
     "syncToSnippet": "Sync to GitLab Snippet",
     "syncToTurso": "Sync to Turso",
     "issues": "Issues",
+    "orchestration": "Orchestration",
     "snippets": "GitLab Snippets",
     "loading": "Loading…",
     "noSnippets": "No GitLab snippets found for this branch",

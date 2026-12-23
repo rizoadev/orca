@@ -76,6 +76,10 @@ export function useStandbyCallEvents({
           break
         }
 
+        case 'userTranscript':
+          // Partial user speech; the final text arrives via userUtteranceFinal.
+          break
+
         case 'userUtteranceFinal': {
           const now = Date.now()
           const prevUtterance = lastUtteranceRef.current

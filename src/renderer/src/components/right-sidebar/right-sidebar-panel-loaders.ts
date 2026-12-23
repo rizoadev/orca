@@ -62,6 +62,13 @@ export function preloadRightSidebarPanel(
     case 'bot-people':
       void rightSidebarPanelLoaders.botPeople().catch(ignore)
       break
+    case 'issues':
+    case 'orchestration':
+    case 'bots':
+    case 'voice':
+      // Custom-module panels render through CustomPanelContent and load on demand;
+      // there is no core panel chunk to preload for these tabs.
+      break
     case 'bot-automations':
     default:
       break

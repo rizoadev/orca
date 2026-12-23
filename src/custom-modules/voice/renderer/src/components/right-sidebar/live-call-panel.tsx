@@ -93,12 +93,19 @@ export function LiveCallPanel({
             agentSpeakingRef.current = true
           }
           break
-        default:
+        case 'userTranscript':
+        case 'userUtteranceFinal':
+          // User transcripts are appended by the host panel's useLiveCall; only
+          // agent audio/utterances matter for playback and barge-in gating here.
+          break
+        case 'bargeIn':
+          // Server-confirmed barge-in: stop the agent's audio immediately.
+          handleBargeIn()
           break
       }
     })
     return off
-  }, [playAudio, startMic, stopMic])
+  }, [handleBargeIn, playAudio, startMic, stopMic])
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
 

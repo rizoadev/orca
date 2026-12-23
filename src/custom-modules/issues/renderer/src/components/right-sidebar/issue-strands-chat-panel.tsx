@@ -19,50 +19,13 @@ import type {
   PiModelOption,
   PiSessionInfo
 } from '../../../../shared/pi-issue-chat-types'
+import { getPiIssueChatApi } from './pi-issue-chat-api'
 
 export type IssueStrandsChatPanelProps = {
   sessionId: string
   cwd: string
   issueContext: string
   className?: string
-}
-
-/**
- * `window.api.piIssueChat` is a fork preload bridge that may be absent in a
- * given build, so the panel degrades to a read-only state when missing.
- * The structural accessor keeps call sites type-checked without widening the
- * upstream PreloadApi contract.
- */
-type PiIssueChatApi = {
-  start: (args: {
-    sessionId: string
-    cwd: string
-    issueContext: string
-    modelRef?: string
-  }) => Promise<PiIssueChatSessionSnapshot>
-  newSession: (args: {
-    sessionId: string
-    cwd: string
-    issueContext: string
-  }) => Promise<PiIssueChatSessionSnapshot>
-  switchSession: (args: {
-    sessionId: string
-    cwd: string
-    issueContext: string
-    sessionPath: string
-  }) => Promise<PiIssueChatSessionSnapshot>
-  deleteSession: (args: { sessionId: string; sessionPath: string }) => Promise<void>
-  detach: (sessionId: string) => Promise<void>
-  send: (args: { sessionId: string; text: string }) => Promise<void>
-  stop: (sessionId: string) => Promise<void>
-  setModel: (args: { sessionId: string; modelRef: string }) => Promise<string>
-  listSessions: (args: { sessionId: string; cwd: string }) => Promise<PiSessionInfo[]>
-  listModels: () => Promise<PiModelOption[]>
-  onEvent: (listener: (event: PiIssueChatEvent) => void) => () => void
-}
-
-function getPiIssueChatApi(): PiIssueChatApi | undefined {
-  return (window.api as { piIssueChat?: PiIssueChatApi }).piIssueChat
 }
 
 export function IssueStrandsChatPanel({
