@@ -1,5 +1,5 @@
 import { branchName } from '@/lib/source-control/branches/branch-name'
-import type { RightSidebarExplorerView } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { RightSidebarExplorerView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { SnippetBlock } from './SnippetBlock'
