@@ -50,6 +50,7 @@ import { EmptyFileExplorer } from './EmptyFileExplorer'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { appStoreActions } from '@/store/actions'
 
+/** Coordinates scoped navigation while retaining the actual worktree root for file operations and runtime routing. */
 function FileExplorerFiles(): React.JSX.Element {
   useUiLanguageRevision()
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
@@ -151,7 +152,7 @@ function FileExplorerFiles(): React.JSX.Element {
 
   const expandedRoot =
     visibleFilesWorktreePath && displayRootPath !== worktreePath ? displayRootPath : null
-  const effectiveExpanded = useExpandedDirectories(expanded, expandedRoot)
+  const effectiveExpanded = useExpandedDirectories(expanded, expandedRoot, worktreePath)
   const tree = useFileExplorerTree(worktreePath, effectiveExpanded, activeWorktreeId)
   const searchControlRef = useRef<FileExplorerSearchControl>(null)
   const clearSearch = useCallback(() => searchControlRef.current?.clear(), [])
@@ -195,7 +196,7 @@ function FileExplorerFiles(): React.JSX.Element {
     useFileExplorerVisibleRowProjection(
       activeWorktreeId,
       visibleFilesWorktreePath,
-      tree.dirCache,
+      tree.shownDirCache,
       expanded,
       activeRepoSupportsGit,
       showDotfiles,

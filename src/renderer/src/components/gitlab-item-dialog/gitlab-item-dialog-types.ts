@@ -8,6 +8,8 @@ export type GitLabItemDialogProps = {
   repoId?: string | null
   sourceContext?: TaskSourceContext | null
   onClose: () => void
+  /** Runs after each attempted change, even if the dialog was closed in the meantime. */
+  onItemChanged: () => void
   onCreateWorkspace?: (item: GitLabWorkItem) => void
   /** Trailing control slot rendered on the dialog's tab bar (custom-modules). */
   tabBarTrailingSlot?: ReactNode
