@@ -264,6 +264,7 @@ export default function IssueBoardPage(): React.JSX.Element {
             onCloseGitLab={() => setSelectedIssue(null)}
             onUseGitHub={() => {}}
             onUseGitLab={() => setSelectedIssue(null)}
+            onGitLabItemChanged={refresh}
           />
           <IssuesPanelCreateDialog
             open={createOpen}

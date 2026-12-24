@@ -15,7 +15,8 @@ export function IssuesPanelDetailModals({
   onCloseGitHub,
   onCloseGitLab,
   onUseGitHub,
-  onUseGitLab
+  onUseGitLab,
+  onGitLabItemChanged
 }: {
   activeRepo: Repo
   selectedGitHubItem: GitHubWorkItem | null
@@ -24,6 +25,7 @@ export function IssuesPanelDetailModals({
   onCloseGitLab: () => void
   onUseGitHub: (item: GitHubWorkItem) => void
   onUseGitLab: (item: GitLabWorkItem) => void
+  onGitLabItemChanged?: () => void
 }): React.JSX.Element {
   const openIssueDetails = useAppStore((s) => s.openIssueDetails)
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
@@ -231,6 +233,7 @@ export function IssuesPanelDetailModals({
         presentation="modal"
         hideFooterExternalActions={selectedGitLabItem?.type === 'issue'}
         tabBarTrailingSlot={gitlabTabBarSlot}
+        onItemChanged={() => onGitLabItemChanged?.()}
         onCreateWorkspace={(item) => {
           onCloseGitLab()
           onUseGitLab(item)

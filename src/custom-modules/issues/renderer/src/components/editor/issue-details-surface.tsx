@@ -49,6 +49,7 @@ export function IssueDetailsSurface({ activeFile }: { activeFile: OpenFile }): R
         repoId={state.repoId}
         sourceContext={state.sourceContext}
         onCreateWorkspace={(item: GitLabWorkItem) => void item}
+        onItemChanged={() => {}}
         onClose={() => closeTab(activeFile.id)}
       />
     </div>

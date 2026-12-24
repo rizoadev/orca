@@ -1,4 +1,4 @@
-import type { EditorGet, EditorSet } from '../types/editor-set-get'
+import type { AppStoreGet, AppStoreSet } from '../../../types'
 import type { EditorSlice } from '../types/editor-slice'
 import type { OpenFile } from '../types/open-file'
 import {
@@ -8,8 +8,8 @@ import {
 import { openWorkspaceEditorItem } from '../tabs/workspace-editor-item'
 
 export function createIssueDetailsActions(
-  set: EditorSet,
-  get: EditorGet
+  set: AppStoreSet,
+  get: AppStoreGet
 ): Pick<EditorSlice, 'openIssueDetails'> {
   return {
     openIssueDetails: (worktreeId, state) => {

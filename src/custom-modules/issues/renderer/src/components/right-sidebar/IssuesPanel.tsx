@@ -411,6 +411,7 @@ export default function IssuesPanel({ isVisible }: { isVisible: boolean }): Reac
         onCloseGitLab={() => setSelectedGitLabItem(null)}
         onUseGitHub={useGitHubItem}
         onUseGitLab={useGitLabItem}
+        onGitLabItemChanged={bumpRefresh}
       />
 
       <JiraIssueWorkspace

@@ -5,6 +5,7 @@ import {
   type GitLabApi
 } from './runtime-gitlab-api'
 import type { WebGitLabRuntimeMethod } from '@/web/preload-api/gitlab/web-gitlab-routes'
+import type { RpcMethodName } from '../../../../shared/rpc-contract/rpc-params-catalog.generated'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
 import {
   runtimeEnvironmentCapabilityProof,
@@ -61,8 +62,10 @@ function runtimeGitLabApi(
       options?: { requiredCapability?: RuntimeCapability }
     ): Promise<Result> => {
       const timeoutMs = method === 'gitlab.jobTrace' ? JOB_TRACE_TIMEOUT_MS : GITLAB_RPC_TIMEOUT_MS
+      // Fork snippet methods are local-IPC only; only catalog methods travel over runtime RPC.
+      const rpcMethod = method as RpcMethodName
       if (!options?.requiredCapability) {
-        return callRuntimeRpc<Result>(target, method, withSourceRepo(params, sourceRepoId), {
+        return callRuntimeRpc<Result>(target, rpcMethod, withSourceRepo(params, sourceRepoId), {
           timeoutMs
         })
       }
@@ -75,7 +78,7 @@ function runtimeGitLabApi(
         throw new RuntimeCapabilityMissingError()
       }
       // Served by the runtime and pairing that answered, never one that replaced them meanwhile.
-      return callRuntimeRpc<Result>(target, method, withSourceRepo(params, sourceRepoId), {
+      return callRuntimeRpc<Result>(target, rpcMethod, withSourceRepo(params, sourceRepoId), {
         timeoutMs,
         expectedEnvironmentPairingRevision: proof.pairingRevision,
         expectedEnvironmentRuntimeId: proof.runtimeId
